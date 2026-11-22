@@ -30,3 +30,8 @@ pdb_cache/
 structure_report.csv
 needs_manual_modeling.txt
 *.log
+
+# El código de preparación es un paquete, no una carpeta generada de un lote.
+!/docking_matrix/structures/
+/docking_matrix/structures/*
+!/docking_matrix/structures/*.py

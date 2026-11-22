@@ -1,0 +1,4 @@
+[tool.black]
+line-length = 100
+target-version = ["py39"]
+extend-exclude = '/(hdock_batch|tools|pdb_cache|runs|\.venv|\.playwright-browsers)/'

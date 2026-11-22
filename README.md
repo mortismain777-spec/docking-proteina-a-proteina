@@ -2,6 +2,8 @@
 
 **English** | [Español](README.es.md)
 
+**Code organization:** implementation is grouped in `docking_matrix/`; tests, examples and guides have separate folders. See the [architecture and development guide](docs/en/architecture.md). The GUI remains in Spanish and existing batch formats are retained.
+
 **Author:** Andrés Ahumada · [GitHub: mortismain777-spec](https://github.com/mortismain777-spec) · **Contact:** [mortismain777@gmail.com](mailto:mortismain777@gmail.com)
 
 A Python 3.9+ / Tkinter desktop application for preparing a protein ligand × receptor matrix, submitting pairs to HDOCK through the external `hdock_batch` script, and exporting results to CSV/Excel. Both participants are proteins.
@@ -25,11 +27,11 @@ This project is source-available with commercial-use restrictions, rather than O
 | Topic | English | Español |
 | --- | --- | --- |
 | Installation and workflow | This page | [README.es.md](README.es.md) |
-| Local HDOCKlite engine | [Local setup](INSTALACION_LOCAL.en.md) | [Instalación local](INSTALACION_LOCAL.md) |
-| Structure provider settings | [Provider settings](CONFIGURACION_PROVEEDORES.en.md) | [Configuración](CONFIGURACION_PROVEEDORES.md) |
-| Alternative structures, cache and CLI | [Structure acquisition](ESTRUCTURAS_ALTERNATIVAS.en.md) | [Estructuras alternativas](ESTRUCTURAS_ALTERNATIVAS.md) |
-| Checks and known limitations | [Validation record](VALIDACION.en.md) | [Validación](VALIDACION.md) |
-| Contextual experimental control example | [PD-1 / PD-L1 / CD80](protocolo_PD1_PDL1_CD80.en.md) | [Protocolo](protocolo_PD1_PDL1_CD80.md) |
+| Local HDOCKlite engine | [Local setup](docs/en/local-engine.md) | [Instalación local](docs/es/motor-local.md) |
+| Structure provider settings | [Provider settings](docs/en/providers.md) | [Configuración](docs/es/proveedores.md) |
+| Alternative structures, cache and CLI | [Structure acquisition](docs/en/structures.md) | [Estructuras alternativas](docs/es/estructuras.md) |
+| Checks and known limitations | [Validation record](docs/en/validation.md) | [Validación](docs/es/validacion.md) |
+| Contextual experimental control example | [PD-1 / PD-L1 / CD80](docs/en/example-pd1.md) | [Protocolo](docs/es/ejemplo-pd1.md) |
 | Contributions | [Contribution guide](CONTRIBUTING.en.md) | [Contribuciones](CONTRIBUTING.md) |
 | License | [Translation](LICENSE.en.md) | [Authoritative license](LICENSE) |
 | External components | [Notices](THIRD_PARTY_NOTICES.en.md) | [Avisos](THIRD_PARTY_NOTICES.md) |
@@ -76,11 +78,11 @@ python hdock_batch.py jobs.csv --out output_directory -j 1
 
 You can select a different Python executable on the execution tab; its environment must contain pandas, Playwright and Chromium. One simultaneous submission and a configurable delay limit load and isolate failures. The external script handles the form and token capture; this application does not implement direct HTTP submission.
 
-For computation on your own computer instead, follow [local setup](INSTALACION_LOCAL.en.md).
+For computation on your own computer instead, follow [local setup](docs/en/local-engine.md).
 
 ## 3. Prepare input
 
-Load `ejemplo_entrada.csv`, edit CSV text in the app or paste one identifier per line using **Añadir listas pegadas** / **Pegar listas de proteínas**.
+Load `examples/ejemplo_entrada.csv`, edit CSV text in the app or paste one identifier per line using **Añadir listas pegadas** / **Pegar listas de proteínas**.
 
 **Keep these CSV headers and accepted values in Spanish, even when following the English documentation.** Translating them to `type`, `identifier` or `ligand` is not supported.
 
@@ -142,7 +144,7 @@ In new GUI batches, bovine albumin **P02769** and ubiquitin **PDB 1UBQ** are opt
 
 The label `control` does not experimentally certify a protein. Record the supporting publication, species, constructs and conditions, including relevant modifications, glycans, fusion tags and presentation. **There is no universally negative protein.** Albumin and ubiquitin can bind some protein ligands; justify their use for the particular hypothesis. Structure size, domains, quality and surface composition can affect comparisons.
 
-HDOCK scores rank an exploratory screen. They are not experimental free energies, direct affinity measurements or proof of interaction. A known positive control and experimental validation improve interpretation. See the [contextual control example](protocolo_PD1_PDL1_CD80.en.md).
+HDOCK scores rank an exploratory screen. They are not experimental free energies, direct affinity measurements or proof of interaction. A known positive control and experimental validation improve interpretation. See the [contextual control example](docs/en/example-pd1.md).
 
 ## 6. Batch files and resuming
 
@@ -175,13 +177,19 @@ Batches, execution emails, structures, personal settings and results are exclude
 
 ## 7. Development and checks
 
+The reorganization passed 56 automated tests. The previous version passed its original 50 tests. Real saved docking results and model coordinates were compared, including an experimentally supported positive and contextual negative; the local score did not discriminate those two controls. See the [validation record](docs/en/validation.md) for the numbers and scientific limitations.
+
 ```powershell
-.venv\Scripts\python -m unittest -v
+.venv\Scripts\python -m unittest discover -s tests -t . -v
 ```
 
-Tests cover pair/control generation, partial failures, ambiguous resolution, structure handling, score fields, exports and real subprocesses using simulated engines, resuming and provenance. They do not submit real docking jobs or constitute scientific validation. Tkinter updates run only on the main thread; workers communicate through a queue. See the [validation record](VALIDACION.en.md) for historical checks and remaining limitations, including local-engine verification.
+Tests cover pair/control generation, partial failures, ambiguous resolution, structure handling, score fields, exports and real subprocesses using simulated engines, resuming and provenance. They do not submit real docking jobs or constitute scientific validation. Tkinter updates run only on the main thread; workers communicate through a queue. See the [validation record](docs/en/validation.md) for historical checks and remaining limitations, including local-engine verification.
 
 Modules include `data_fetcher.py` (resolution/download), `structure_cache.py` (cache/reports), `structure_providers.py` and `provider_settings.py` (providers/policy), `preparation.py` (preparation), `pipeline.py` (matrix/persistence), `job_runner.py` (submission), `local_engine.py` (HDOCKlite/WSL), `results_parser.py` (scores/exports), `model_files.py` (models/viewers), `result_monitor.py` (monitoring), `desktop_notify.py` (notifications) and `app.py` (GUI).
+
+## Future considerations
+
+A local pipeline with structure-template search and modeling remains a future consideration. It is not implemented, and no identical-to-server results are promised. The current local option remains global ab initio HDOCKlite. A Windows installer is also under consideration and is not included in this source version.
 
 ## Sources and integration limits
 

@@ -1,0 +1,1 @@
+"""Interfaz gráfica y diálogos."""

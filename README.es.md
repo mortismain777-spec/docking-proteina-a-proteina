@@ -2,16 +2,18 @@
 
 [English](README.md) | **Español**
 
+**Organización del código:** la implementación está agrupada en `docking_matrix/`, con pruebas, ejemplos y guías en carpetas propias. Consulta la [guía de arquitectura y desarrollo](docs/es/arquitectura.md). La interfaz sigue en español y se conservan los formatos de lotes existentes.
+
 Documentación disponible en ambos idiomas. La interfaz de la aplicación y los campos de los CSV siguen en español.
 
 | Tema | English | Español |
 | --- | --- | --- |
 | Instalación y flujo de uso | [Main guide](README.md) | Esta página |
-| Motor local | [Local setup](INSTALACION_LOCAL.en.md) | [Instalación local](INSTALACION_LOCAL.md) |
-| Fuentes y configuración | [Provider settings](CONFIGURACION_PROVEEDORES.en.md) | [Configuración](CONFIGURACION_PROVEEDORES.md) |
-| Estructuras, caché y CLI | [Structure acquisition](ESTRUCTURAS_ALTERNATIVAS.en.md) | [Alternativas](ESTRUCTURAS_ALTERNATIVAS.md) |
-| Comprobaciones y límites | [Validation record](VALIDACION.en.md) | [Validación](VALIDACION.md) |
-| Ejemplo con control contextual | [PD-1 / PD-L1 / CD80](protocolo_PD1_PDL1_CD80.en.md) | [Protocolo](protocolo_PD1_PDL1_CD80.md) |
+| Motor local | [Local setup](docs/en/local-engine.md) | [Instalación local](docs/es/motor-local.md) |
+| Fuentes y configuración | [Provider settings](docs/en/providers.md) | [Configuración](docs/es/proveedores.md) |
+| Estructuras, caché y CLI | [Structure acquisition](docs/en/structures.md) | [Alternativas](docs/es/estructuras.md) |
+| Comprobaciones y límites | [Validation record](docs/en/validation.md) | [Validación](docs/es/validacion.md) |
+| Ejemplo con control contextual | [PD-1 / PD-L1 / CD80](docs/en/example-pd1.md) | [Protocolo](docs/es/ejemplo-pd1.md) |
 | Contribuciones | [Contribution guide](CONTRIBUTING.en.md) | [Contribuciones](CONTRIBUTING.md) |
 | Licencia | [Translation](LICENSE.en.md) | [Texto original](LICENSE) |
 | Componentes externos | [Notices](THIRD_PARTY_NOTICES.en.md) | [Avisos](THIRD_PARTY_NOTICES.md) |
@@ -32,9 +34,9 @@ Este proyecto publica su código con restricciones de uso comercial; no se prese
 
 Aplicación de escritorio en Python 3.9+ y Tkinter para preparar una matriz ligando × receptor, delegar envíos a HDOCK mediante `hdock_batch` y exportar resultados a CSV/Excel. Ambos participantes son proteínas. Interfaz y comentarios en español.
 
-La versión actual ofrece también **cálculo local con HDOCKlite (Linux/WSL)**, preparación estructural trazable, descarga de modelos, apertura en PyMOL/ChimeraX y seguimiento automático con avisos de escritorio. Para el modo local lee [INSTALACION_LOCAL.md](INSTALACION_LOCAL.md). Los resultados de los dos motores se mantienen separados.
+La versión actual ofrece también **cálculo local con HDOCKlite (Linux/WSL)**, preparación estructural trazable, descarga de modelos, apertura en PyMOL/ChimeraX y seguimiento automático con avisos de escritorio. Para el modo local lee [INSTALACION_LOCAL.md](docs/es/motor-local.md). Los resultados de los dos motores se mantienen separados.
 
-La versión 0.4.0 añade **⚙ Configuración** para ordenar y activar fuentes gratuitas: AlphaFold DB, PDB/PDBe, SWISS-MODEL Repository y ESMFold. Consulta [CONFIGURACION_PROVEEDORES.md](CONFIGURACION_PROVEEDORES.md) para prioridad, caché, respaldo tras errores temporales y procedencia. [ESTRUCTURAS_ALTERNATIVAS.md](ESTRUCTURAS_ALTERNATIVAS.md) describe validación, CSV `pdb_local`, privacidad y CLI. No se cambian los PDB ni tokens de los lotes existentes.
+La versión 0.4.0 añade **⚙ Configuración** para ordenar y activar fuentes gratuitas: AlphaFold DB, PDB/PDBe, SWISS-MODEL Repository y ESMFold. Consulta [CONFIGURACION_PROVEEDORES.md](docs/es/proveedores.md) para prioridad, caché, respaldo tras errores temporales y procedencia. [ESTRUCTURAS_ALTERNATIVAS.md](docs/es/estructuras.md) describe validación, CSV `pdb_local`, privacidad y CLI. No se cambian los PDB ni tokens de los lotes existentes.
 
 ## 1. Instalación
 
@@ -78,7 +80,7 @@ Puedes usar otro entorno: selecciona su ejecutable Python en la pestaña de segu
 
 ## 3. Preparar la entrada
 
-Carga `ejemplo_entrada.csv`, edita el CSV en pantalla o pega listas (un identificador por línea) mediante «Añadir listas pegadas».
+Carga `examples/ejemplo_entrada.csv`, edita el CSV en pantalla o pega listas (un identificador por línea) mediante «Añadir listas pegadas».
 
 ```csv
 tipo,identificador,nombre_comun,categoria
@@ -174,13 +176,19 @@ Los lotes, correos de ejecuciones, estructuras, configuraciones personales y res
 
 ## 7. Desarrollo y pruebas
 
+La reorganización pasó 56 pruebas automatizadas; la versión anterior pasó sus 50 pruebas originales. Se compararon resultados reales guardados y coordenadas de modelos, con un positivo experimental y un negativo contextual. El score local no discriminó esos dos controles. Consulta los números y límites científicos en el [registro de validación](docs/es/validacion.md).
+
 ```powershell
-.venv\Scripts\python -m unittest -v
+.venv\Scripts\python -m unittest discover -s tests -t . -v
 ```
 
 Las pruebas cubren matriz/controles, errores parciales, resolución ambigua, estructuras, columnas de score, exportación y ejecución real de un subproceso simulado con reanudación. No envían trabajos reales ni constituyen validación científica. La GUI utiliza un hilo de trabajo y una cola; sólo el hilo principal modifica Tkinter.
 
 Módulos: `data_fetcher.py` (búsqueda/descarga), `preparation.py` (preparación), `pipeline.py` (matriz/persistencia), `job_runner.py` (envíos), `local_engine.py` (HDOCKlite/WSL), `results_parser.py` (scores/exportación), `model_files.py` (PDB/visores), `result_monitor.py` (seguimiento), `desktop_notify.py` (avisos), `app.py` (interfaz).
+
+## Consideraciones futuras
+
+Un pipeline local con búsqueda de plantillas y modelado queda como consideración futura. No está implementado ni se prometen resultados idénticos a los del servidor. El modo local actual sigue siendo HDOCKlite global ab initio. Un instalador para Windows también queda en consideración y no forma parte de esta versión del código.
 
 ## Fuentes y límites de integración
 
