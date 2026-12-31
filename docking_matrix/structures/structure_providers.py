@@ -215,11 +215,9 @@ def fetch_pdb_repository(fetcher, accession, residue_range):
     )
 
 
-def fetch_swiss_repository(fetcher, accession, residue_range):
+def swiss_repository_models(fetcher, accession, start, end):
     if "-" in accession:
         raise ProviderMiss("SWISS-MODEL Repository automático requiere accession canónico.")
-    sequence = fetcher.sequence(accession)
-    start, end = _range(sequence, residue_range)
     url = f"https://swissmodel.expasy.org/repository/uniprot/{accession}.json"
     data = fetcher._request("get", url, params={"provider": "swissmodel"}, timeout=(10, 60)).json()
     # No reutilizar un espejo AlphaFold ni una estructura PDB como otro método de generación.
@@ -231,6 +229,22 @@ def fetch_swiss_repository(fetcher, accession, residue_range):
         and int(m.get("to", 0)) >= end
     ]
     models.sort(key=lambda m: float(m.get("gmqe") or 0), reverse=True)
+    return [
+        model for model in models
+        if re.fullmatch(r"[0-9][A-Za-z0-9]{3}\.[0-9]+\.[A-Za-z0-9]+", model.get("template", ""))
+    ]
+
+
+def swiss_model_id(model):
+    return f'{model["template"]}:{model["from"]}-{model["to"]}'
+
+
+def fetch_swiss_repository(fetcher, accession, residue_range, model_id=""):
+    sequence = fetcher.sequence(accession)
+    start, end = _range(sequence, residue_range)
+    models = swiss_repository_models(fetcher, accession, start, end)
+    if model_id:
+        models = [model for model in models if swiss_model_id(model) == model_id]
     seen = set()
     errors = []
     for model in models:
@@ -240,8 +254,6 @@ def fetch_swiss_repository(fetcher, accession, residue_range):
         seen.add(template)
         if len(seen) > 5:
             break
-        if not re.fullmatch(r"[0-9][A-Za-z0-9]{3}\.[0-9]+\.[A-Za-z0-9]+", template):
-            continue
         origin = f"https://swissmodel.expasy.org/repository/uniprot/{accession}.pdb"
         params = {
             "provider": "swissmodel",

@@ -39,6 +39,7 @@ COLUMNS += [
     "Calidad_Ligando",
     "Calidad_Receptor",
 ]
+COLUMNS += ["Nombre_Ligando", "Nombre_Receptor", "Intervalo_Ligando", "Intervalo_Receptor"]
 
 
 class Tables(HTMLParser):
@@ -166,6 +167,10 @@ def summary(jobs: list, log_path: Path, results: dict, local=False) -> pd.DataFr
                 "Origen_Receptor": job.get("Origen_Receptor", ""),
                 "Calidad_Ligando": job.get("Calidad_Ligando", ""),
                 "Calidad_Receptor": job.get("Calidad_Receptor", ""),
+                "Nombre_Ligando": job.get("Nombre_Ligando", ""),
+                "Nombre_Receptor": job.get("Nombre_Receptor", ""),
+                "Intervalo_Ligando": job.get("Intervalo_Ligando", ""),
+                "Intervalo_Receptor": job.get("Intervalo_Receptor", ""),
             }
         )
     frame = pd.DataFrame(rows, columns=COLUMNS)

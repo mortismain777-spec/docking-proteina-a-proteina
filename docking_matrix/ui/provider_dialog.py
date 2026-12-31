@@ -1,11 +1,13 @@
 """Diálogo de proveedores: sólo aplica una política al guardar explícitamente."""
 
 from __future__ import annotations
+import json
 import tkinter as tk
 from tkinter import messagebox, ttk
 from docking_matrix.project_paths import PROJECT_ROOT as ROOT
 from docking_matrix.pipeline import write_json
 from docking_matrix.provider_settings import PROVIDERS, validate_order, policy_from_config
+from docking_matrix.structures.colab_handoff import notebook_url, preferred_mode
 
 
 def show_provider_settings(self):
@@ -15,15 +17,22 @@ def show_provider_settings(self):
     window = tk.Toplevel(self)
     window.title("Configuración · proveedores de estructuras")
     width, height = min(850, self.winfo_screenwidth() - 80), min(
-        660, self.winfo_screenheight() - 100
+        850, self.winfo_screenheight() - 100
     )
     window.geometry(
         f"{width}x{height}+{max(20,(self.winfo_screenwidth()-width)//2)}+{max(20,(self.winfo_screenheight()-height)//2)}"
     )
     window.transient(self)
     window.grab_set()
-    panel = ttk.Frame(window, padding=18)
-    panel.pack(fill="both", expand=True)
+    canvas = tk.Canvas(window, highlightthickness=0)
+    scrollbar = ttk.Scrollbar(window, orient="vertical", command=canvas.yview)
+    scrollbar.pack(side="right", fill="y")
+    canvas.pack(side="left", fill="both", expand=True)
+    canvas.configure(yscrollcommand=scrollbar.set)
+    panel = ttk.Frame(canvas, padding=18)
+    interior = canvas.create_window((0, 0), window=panel, anchor="nw")
+    panel.bind("<Configure>", lambda event: canvas.configure(scrollregion=canvas.bbox("all")))
+    canvas.bind("<Configure>", lambda event: canvas.itemconfigure(interior, width=event.width))
     ttk.Label(
         panel, text="Fuentes gratuitas para nuevos lotes", font=("Segoe UI", 15, "bold")
     ).pack(anchor="w")
@@ -35,7 +44,7 @@ def show_provider_settings(self):
     enabled = self.provider_defaults["provider_order"]
     entries = [
         {"id": p, "enabled": p in enabled}
-        for p in enabled + [p for p in PROVIDERS if p not in enabled]
+        for p in enabled + [p for p in PROVIDERS if p not in enabled and p != "esmfold"]
     ]
     listing = tk.Listbox(panel, height=5, font=("Segoe UI", 11), exportselection=False)
     listing.pack(fill="x")
@@ -95,6 +104,80 @@ def show_provider_settings(self):
         text="PDB: estructura experimental existente, cadena y secuencia verificadas.\nSWISS-MODEL Repository: descarga modelos existentes; no crea modelos nuevos ni requiere token.\nESMFold: genera un modelo nuevo en un servidor remoto, hasta el límite configurado.\nNo se han incorporado servicios de pago. GMQE/QMEAN no se interpretan como pLDDT.",
         wraplength=790,
     ).pack(anchor="w", pady=6)
+    cf = self.preferences.get("colabfold", {})
+    remote = ttk.LabelFrame(
+        panel, text="ColabFold en Google Colab · gratuito, sujeto a cuotas", padding=6
+    )
+    remote.pack(fill="x", pady=5)
+    modes = {
+        "Google Colab automático": "google_colab_auto",
+        "Google Colab manual": "google_colab",
+        "Local": "local",
+    }
+    mode = tk.StringVar(
+        value=next(
+            (label for label, value in modes.items() if value == preferred_mode(self.preferences)),
+            "Google Colab manual",
+        )
+    )
+    notebook = tk.StringVar(value=notebook_url(self.preferences.get("colabfold_notebook_url")))
+    ttk.Label(remote, text="Modalidad preferida para ColabFold:").pack(anchor="w")
+    ttk.Combobox(remote, textvariable=mode, values=list(modes), state="readonly", width=29).pack(
+        anchor="w"
+    )
+    ttk.Label(remote, text="URL del cuaderno (usa tu enlace de Drive para conexión directa):").pack(anchor="w")
+    ttk.Entry(remote, textvariable=notebook).pack(fill="x")
+    ttk.Label(
+        remote,
+        text="Automático: abre tu cuaderno de Drive o conecta una pestaña ya abierta desde el aviso del puente. Usa la sesión del navegador con la cuenta elegida y una GPU T4. Mantén Colab abierto. El modo manual conserva el intercambio ZIP/PDB.",
+        wraplength=750,
+    ).pack(anchor="w", pady=3)
+    from docking_matrix.ui.colab_connection import show_connection
+
+    ttk.Button(remote, text="Conectar Google Colab…", command=lambda: show_connection(
+        window, notebook.get().strip() if notebook.get().strip().startswith(
+            "https://colab.research.google.com/drive/"
+        ) else ""
+    )).pack(
+        anchor="w", pady=4
+    )
+    colab_command = tk.StringVar(value=json.dumps(cf.get("command", ["colabfold_batch"])))
+    colab_wsl = tk.StringVar(value=cf.get("wsl_distribution", ""))
+    colab_cpu = tk.BooleanVar(value=cf.get("allow_cpu", False))
+    colab_recycles = tk.StringVar(value=str(cf.get("num_recycle", 3)))
+    colab_seed = tk.StringVar(value=str(cf.get("random_seed", 0)))
+    colab_revision = tk.StringVar(value=cf.get("installation_revision", ""))
+    local = ttk.LabelFrame(
+        panel, text="ColabFold opcional · no se instala automáticamente", padding=6
+    )
+    local.pack(fill="x", pady=5)
+    ttk.Label(
+        local, text='Comando JSON, por ejemplo ["/home/usuario/colabfold/bin/colabfold_batch"]:'
+    ).pack(anchor="w")
+    ttk.Entry(local, textvariable=colab_command).pack(fill="x")
+    row = ttk.Frame(local)
+    row.pack(fill="x", pady=3)
+    for label, variable, width in (
+        ("WSL (vacío = nativo)", colab_wsl, 12),
+        ("Reciclados", colab_recycles, 4),
+        ("Semilla", colab_seed, 5),
+    ):
+        ttk.Label(row, text=label).pack(side="left", padx=3)
+        ttk.Entry(row, textvariable=variable, width=width).pack(side="left")
+    ttk.Checkbutton(
+        local, text="Permitir CPU si no se detecta GPU (muy lento)", variable=colab_cpu
+    ).pack(anchor="w")
+    versionrow = ttk.Frame(local)
+    versionrow.pack(fill="x")
+    ttk.Label(
+        versionrow, text="Versión/revisión de instalación y pesos (para reutilizar caché):"
+    ).pack(side="left")
+    ttk.Entry(versionrow, textvariable=colab_revision, width=25).pack(side="left")
+    ttk.Label(
+        local,
+        text="Puede descargar pesos y consultar un MSA remoto al ejecutarse. Se conserva FASTA, log, parámetros, PAE y modelos disponibles.",
+        wraplength=750,
+    ).pack(anchor="w")
     if self.pipeline:
         current = policy_from_config(self.pipeline.config)
         ttk.Label(
@@ -113,6 +196,8 @@ def show_provider_settings(self):
 
     def save():
         try:
+            if getattr(window, "busy", False):
+                raise ValueError("Espera a que termine la operación de conexión a Colab.")
             policy = {
                 "provider_order": validate_order(
                     [item["id"] for item in entries if item["enabled"]]
@@ -120,12 +205,45 @@ def show_provider_settings(self):
                 "use_structure_cache": cache.get(),
                 "continue_provider_errors": errors.get(),
             }
-            updated = {**self.preferences, **policy}
+            url = notebook_url(notebook.get().strip())
+            selected_mode = modes[mode.get()]
+            if selected_mode == "google_colab" and "colabfold" in policy["provider_order"]:
+                raise ValueError(
+                    "Google Colab es un flujo manual. Desactiva ColabFold local en la lista automática y usa el botón ColabFold en Google Colab para generar modelos."
+                )
+            command = json.loads(colab_command.get())
+            if (
+                not isinstance(command, list)
+                or not command
+                or not all(isinstance(v, str) and v for v in command)
+            ):
+                raise ValueError("Comando ColabFold debe ser una lista JSON no vacía de cadenas.")
+            recycles, seed = int(colab_recycles.get()), int(colab_seed.get())
+            if not 0 <= recycles <= 100 or not 0 <= seed <= 2147483647:
+                raise ValueError("Reciclados: 0–100; semilla: 0–2147483647.")
+            colabfold = {
+                **cf,
+                "command": command,
+                "wsl_distribution": colab_wsl.get().strip(),
+                "allow_cpu": colab_cpu.get(),
+                "num_recycle": recycles,
+                "random_seed": seed,
+                "installation_revision": colab_revision.get().strip() or "unverified",
+                "execution_mode": selected_mode,
+            }
+            updated = {
+                **self.preferences,
+                **policy,
+                "colabfold": colabfold,
+                "colabfold_mode": selected_mode,
+                "colabfold_notebook_url": url,
+            }
             write_json(ROOT / "user_settings.json", updated)
             self.preferences = updated
             self.provider_defaults = policy
             if apply_pending.get() and self.pipeline:
                 self.pipeline.config.update(policy)
+                self.pipeline.config["colabfold"] = colabfold
                 self.pipeline.save()
             self.status.set(
                 "Configuración guardada. Orden: "
@@ -139,5 +257,11 @@ def show_provider_settings(self):
     footer = ttk.Frame(panel)
     footer.pack(side="bottom", fill="x", pady=8)
     ttk.Button(footer, text="Guardar configuración", command=save).pack(side="right", padx=3)
-    ttk.Button(footer, text="Cancelar", command=window.destroy).pack(side="right", padx=3)
+
+    def close():
+        if not getattr(window, "busy", False):
+            window.destroy()
+
+    window.protocol("WM_DELETE_WINDOW", close)
+    ttk.Button(footer, text="Cancelar", command=close).pack(side="right", padx=3)
     render()

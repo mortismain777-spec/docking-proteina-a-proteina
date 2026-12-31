@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 AA = dict(
     zip(
         "ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR TRP TYR VAL".split(),
@@ -45,7 +45,7 @@ def pdb_info(path, method="", expected_sequence=None):
         if key in residues:
             continue
         residues[key] = AA.get(line[17:20], "X")
-        if method in ("AlphaFold", "ESMFold"):
+        if method in ("AlphaFold", "ESMFold", "ColabFold"):
             try:
                 value = float(line[60:66])
                 confidence.append(value if math.isfinite(value) and 0 <= value <= 100 else None)
@@ -179,6 +179,14 @@ def write_structure_reports(directory, proteins, structures, errors, key_functio
         "entrada_origen",
         "metricas_calidad",
         "intentos_proveedor",
+        "fuente_secuencia",
+        "sha256_secuencia",
+        "organismo",
+        "taxid",
+        "longitud_secuencia",
+        "identidad",
+        "cobertura",
+        "modelo_id",
     ]
     rows, manual = [], []
     for item in proteins:
@@ -197,6 +205,8 @@ def write_structure_reports(directory, proteins, structures, errors, key_functio
             )
             if error.startswith("INPUT_ERROR:"):
                 state = "INPUT_ERROR"
+            if error.startswith("REQUIRES_SELECTION:"):
+                state = "REQUIRES_SELECTION"
         row = dict(
             zip(
                 fields[:12],
@@ -217,6 +227,14 @@ def write_structure_reports(directory, proteins, structures, errors, key_functio
             )
         )
         row.update(
+            fuente_secuencia=model.get("sequence_record", {}).get("source", ""),
+            sha256_secuencia=model.get("input_sequence_sha256", ""),
+            organismo=model.get("sequence_record", {}).get("organism", item.get("organismo", "")),
+            taxid=model.get("sequence_record", {}).get("taxid", item.get("taxid", "")),
+            longitud_secuencia=model.get("sequence_record", {}).get("length", ""),
+            identidad=model.get("identity", ""),
+            cobertura=model.get("coverage", ""),
+            modelo_id=model.get("model_identifier", ""),
             metodo_generacion=model.get("prediction_method", ""),
             entrada_origen=model.get("source_entry", model.get("source", "")),
             metricas_calidad=json.dumps(model.get("quality_metrics", {}), ensure_ascii=False),

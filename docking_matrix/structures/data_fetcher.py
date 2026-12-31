@@ -334,13 +334,21 @@ class StructureFetcher:
                 "text": f"{accession}: prediciendo {len(selected)} residuos con ESMFold (servidor remoto)…",
             }
         )
-        response = self._request(
-            "post",
-            ESMFOLD_URL,
-            data=selected.encode("ascii"),
-            headers={"Content-Type": "text/plain"},
-            timeout=(10, 300),
-        )
+        try:
+            response = self._request(
+                "post",
+                ESMFOLD_URL,
+                data=selected.encode("ascii"),
+                headers={"Content-Type": "text/plain"},
+                timeout=(10, 300),
+            )
+        except requests.HTTPError as exc:
+            if exc.response is not None and exc.response.status_code == 410:
+                raise StructureUnavailable(
+                    "ESM Atlas retiró la API pública de ESMFold v1 (410). "
+                    "Elige ColabFold o importa un PDB. ESMFold2 requiere otro servicio con clave."
+                ) from exc
+            raise
         target = self.directory / (
             hashlib.sha256(
                 (accession + ":" + str(residue_range) + ":ESMFold").encode()
@@ -623,6 +631,11 @@ class StructureFetcher:
                     result = fetch_pdb_repository(self, accession, residue_range)
                 elif provider == "swissmodel":
                     result = fetch_swiss_repository(self, accession, residue_range)
+                elif provider == "colabfold":
+                    # La configuración de ColabFold y la secuencia se gestionan por la vía universal.
+                    raise ProviderMiss(
+                        "ColabFold requiere la sección Obtener estructuras por secuencia y su configuración explícita."
+                    )
                 else:
                     result = self._fold(accession, residue_range)
                 result.update(

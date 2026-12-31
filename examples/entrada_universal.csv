@@ -1,0 +1,3 @@
+tipo,identificador,nombre_comun,categoria,secuencia,residuo_inicio,residuo_fin
+ligando,SEQ:ubiquitina_demo,Ubiquitina_ejemplo_de_formato,,MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG,,
+receptor,Q9NZQ7,PD-L1_ejemplo_de_formato,A,,19,238

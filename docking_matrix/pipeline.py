@@ -49,12 +49,38 @@ def protein_key(item: dict) -> str:
     """Construye la clave persistente; conserva RBP para no duplicar trabajos antiguos."""
     role = normalize_type(item["tipo"])
     storage_role = "RBP" if role == "ligando" else role
-    return f"{storage_role}:{item['identificador'].upper()}"
+    identifier = item["identificador"]
+    if not identifier.startswith("NCBI_GENOME:"):
+        identifier = identifier.upper()
+    return f"{storage_role}:{identifier}"
 
 
 def protein_label(item: dict) -> str:
     """Devuelve el papel visible y el identificador, sin modificar la clave guardada."""
-    return f"{normalize_type(item['tipo'])}:{item['identificador'].upper()}"
+    identifier = item["identificador"]
+    return f"{normalize_type(item['tipo'])}:{identifier if identifier.startswith('NCBI_GENOME:') else identifier.upper()}"
+
+
+def structure_label(item, model):
+    """Genera una etiqueta reconocible sin sustituir el identificador técnico."""
+    metadata = model.get("sequence_record")
+    if not isinstance(metadata, dict):
+        try:
+            metadata = json.loads(item.get("metadatos_secuencia") or "{}")
+        except (TypeError, ValueError):
+            metadata = {}
+    if not isinstance(metadata, dict):
+        metadata = {}
+    changes = ", ".join(metadata.get("mutations") or ())
+    name = item.get("nombre_comun") or item.get("identificador", "")
+    if changes:
+        name = f"{name} [{changes}]"
+    elif metadata:
+        name = f"{name} [original]"
+    interval = model.get("residue_range")
+    if item.get("residuo_inicio") is not None:
+        interval = (item["residuo_inicio"], item["residuo_fin"])
+    return name, f"{interval[0]}–{interval[1]}" if interval else "Completo"
 
 
 def read_inputs(text: str) -> list[ProteinInput]:
@@ -71,7 +97,17 @@ def read_inputs(text: str) -> list[ProteinInput]:
         item["categoria"] = (
             item["categoria"].upper() if item["categoria"].lower() != "control" else "control"
         )
-        item["identificador"] = item["identificador"].upper()
+        identifier = item["identificador"]
+        if identifier.upper().startswith("NCBI_GENOME:"):
+            base, marker, selector = identifier.partition("#")
+            if selector.upper().startswith("CDS:"):
+                key, equal, value = selector[4:].partition("=")
+                selector = "CDS:" + key.lower() + equal + value
+            else:
+                selector = selector.upper()
+            item["identificador"] = base.upper() + (marker + selector if marker else "")
+        else:
+            item["identificador"] = identifier.upper()
         if item["tipo"] not in ("ligando", "receptor") or not item["identificador"]:
             raise ValueError(f"Fila {line}: usa tipo ligando o receptor y un identificador.")
         if item["tipo"] == "receptor" and item["categoria"] not in ("A", "B", "C", "control"):
@@ -91,6 +127,26 @@ def read_inputs(text: str) -> list[ProteinInput]:
             item["cadenas"] = chains
         if (raw.get("pdb_local") or "").strip():
             item["pdb_local"] = raw["pdb_local"].strip()
+        for field in (
+            "secuencia",
+            "organismo",
+            "taxid",
+            "modelo_id",
+            "metadatos_secuencia",
+            "modelo_metadatos",
+        ):
+            if (raw.get(field) or "").strip():
+                item[field] = raw[field].strip()
+        if item.get("secuencia"):
+            from docking_matrix.structures.sequences import normalize_sequence
+
+            item["secuencia"] = normalize_sequence(item["secuencia"])
+            if not item["identificador"].startswith("SEQ:") and "@" not in item["identificador"]:
+                raise ValueError(
+                    f"Fila {line}: usa SEQ:nombre para secuencias propias; no las etiquetes como una accesión oficial."
+                )
+        if item.get("taxid") and (not item["taxid"].isdigit() or int(item["taxid"]) <= 0):
+            raise ValueError(f"Fila {line}: TaxID debe ser un entero positivo o vacío.")
         key = protein_key(item)
         if key in seen:
             if seen[key] != item:
@@ -134,6 +190,7 @@ class Pipeline:
         provider_order=None,
         use_structure_cache=True,
         continue_provider_errors=True,
+        colabfold=None,
     ):
         """Crea un lote nuevo con política, entradas y controles explícitos; rechaza sobrescribir otro lote."""
         directory = Path(directory).resolve()
@@ -174,6 +231,7 @@ class Pipeline:
             ),
             "use_structure_cache": bool(use_structure_cache),
             "continue_provider_errors": bool(continue_provider_errors),
+            "colabfold": dict(colabfold or {}),
             "control_note": "La categoría control es una etiqueta; documentar su evidencia experimental para cada ligando.",
         }
         instance = cls(directory, config)
@@ -216,11 +274,24 @@ class Pipeline:
             key = protein_key(item)
             previous = self.config["structures"].get(key)
             try:
+                from docking_matrix.structures.universal import (
+                    needs_sequence_pipeline,
+                    UniversalStructureManager,
+                )
+
+                universal = needs_sequence_pipeline(item) or "colabfold" in self.config.get(
+                    "provider_order", []
+                )
+                fetcher.taxon = int(item.get("taxid") or self.config["taxon"])
                 if (
                     self.config.get("region_mode") == "extracellular"
                     and item.get("residuo_inicio") is None
                     and not previous
                 ):
+                    if universal:
+                        raise ValueError(
+                            "La región extracelular automática necesita UniProt; para FASTA/NCBI/variantes indica un rango explícito o estructura completa."
+                        )
                     accession = fetcher.resolve(item["identificador"])
                     start, end = fetcher.extracellular_range(accession)
                     item.update(
@@ -230,6 +301,14 @@ class Pipeline:
                     )
                     self.save()
                 if previous:
+                    if item.get("secuencia"):
+                        from docking_matrix.structures.sequences import SequenceResolver
+
+                        current = SequenceResolver(fetcher).resolve(item)
+                        if previous.get("input_sequence_sha256") != current.sha256:
+                            raise ValueError(
+                                "La secuencia cambió; crea un lote nuevo para preservar modelos y resultados anteriores."
+                            )
                     requested_range = (
                         [item["residuo_inicio"], item["residuo_fin"]]
                         if item.get("residuo_inicio") is not None
@@ -256,7 +335,16 @@ class Pipeline:
                 callback({"kind": "message", "text": f"Estructura: {protein_label(item)}"})
                 local = self.config["local_pdb"].get(key) or item.get("pdb_local")
                 fetcher.chains = item.get("cadenas", "")
-                if item["identificador"].startswith("PDB:") and not local:
+                if universal:
+                    residue_range = (
+                        (item["residuo_inicio"], item["residuo_fin"])
+                        if item.get("residuo_inicio") is not None
+                        else None
+                    )
+                    result = UniversalStructureManager(fetcher, self.config.get("colabfold")).fetch(
+                        item, local, residue_range
+                    )
+                elif item["identificador"].startswith("PDB:") and not local:
                     result = fetcher.fetch_pdb(item["identificador"][4:])
                 else:
                     if item.get("residuo_inicio") is not None:
@@ -354,6 +442,7 @@ class Pipeline:
                 if source.get("structure_source") in (
                     "AlphaFold",
                     "ESMFold",
+                    "ColabFold",
                 ) or "alphafold" in source.get("source", ""):
                     confidence = pdb_info(target, source.get("structure_source", "AlphaFold"))
                     if confidence["mean_plddt"] is not None:
@@ -530,6 +619,7 @@ class Pipeline:
         # Enriquecer sólo la vista, sin reconstruir ni cambiar hashes/tokens históricos.
         """Construye la vista de resultados del motor solicitado, manteniendo local y servidor separados."""
         jobs = []
+        inputs = {protein_key(item): item for item in self.config["proteins"]}
         for original in self.config["jobs"]:
             job = dict(original)
             for role in ("Ligando", "Receptor"):
@@ -541,6 +631,9 @@ class Pipeline:
                     }
                 )
                 model = self.config["structures"].get(key, {})
+                job["Nombre_" + role], job["Intervalo_" + role] = structure_label(
+                    inputs.get(key, {"identificador": identifier}), model
+                )
                 method = model.get("structure_source") or (
                     "AlphaFold" if "alphafold" in model.get("source", "").lower() else "Desconocida"
                 )

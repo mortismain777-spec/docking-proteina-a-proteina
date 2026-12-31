@@ -2,9 +2,22 @@
 
 [English](README.md) | **Español**
 
+**Versión 0.5.0 para Windows x64:** usa el instalador desde
+[GitHub Releases](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases).
+Incluye Python y el conector oficial de Colab. La opción **Cargar Excel** admite
+`.xlsx` con `identificador` o `secuencia`; admite nombre, grupo, categoría e
+intervalo. **Aplicar grupo/categoría** guarda la asignación de las filas
+seleccionadas. **Buscar en todas las bases** lista modelos existentes de
+AlphaFold DB, PDB y SWISS-MODEL cuando corresponde. ESMFold v1 dejó de ofrecer
+su API pública. Para nuevas predicciones usa ColabFold o importa el modelo.
+
 **Organización del código:** la implementación está agrupada en `docking_matrix/`, con pruebas, ejemplos y guías en carpetas propias. Consulta la [guía de arquitectura y desarrollo](docs/es/arquitectura.md). La interfaz sigue en español y se conservan los formatos de lotes existentes.
 
 Documentación disponible en ambos idiomas. La interfaz de la aplicación y los campos de los CSV siguen en español.
+
+**Google Colab automático:** el [puente oficial opcional](docs/es/colab-google.md)
+permite enviar secuencias, ejecutar ColabFold y recibir modelos validados. Requiere
+conectar inicialmente el cuaderno y disponer de GPU gratuita; no activa planes de pago.
 
 | Tema | English | Español |
 | --- | --- | --- |
@@ -79,6 +92,11 @@ python hdock_batch.py jobs.csv --out directorio -j 1
 Puedes usar otro entorno: selecciona su ejecutable Python en la pestaña de seguimiento. Debe tener pandas, Playwright y Chromium instalados. Un único envío simultáneo y una pausa configurable reducen carga y aíslan fallos. El script externo controla su formulario y la captura del token; esta aplicación no implementa la sumisión HTTP.
 
 ## 3. Preparar la entrada
+
+**Nuevo: secuencias propias y NCBI.** La ventana **Obtener estructuras · FASTA / NCBI**
+permite seleccionar CDS, crear variantes y recuperar modelos exactos sin UniProt.
+ColabFold / AlphaFold 2 es opcional y no se instala automáticamente. Consulta la
+[guía de secuencias](docs/es/secuencias.md) para uso, configuración y limitaciones.
 
 Carga `examples/ejemplo_entrada.csv`, edita el CSV en pantalla o pega listas (un identificador por línea) mediante «Añadir listas pegadas».
 

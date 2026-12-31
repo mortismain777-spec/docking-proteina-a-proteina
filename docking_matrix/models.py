@@ -32,6 +32,12 @@ class ProteinInput(TypedDict, total=False):
     cadenas: str
     pdb_local: str
     range_source: str
+    secuencia: str
+    organismo: str
+    taxid: str
+    modelo_id: str
+    metadatos_secuencia: str
+    modelo_metadatos: str
 
 
 class ProviderPolicy(TypedDict):

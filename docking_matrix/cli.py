@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import argparse
+import json
 from pathlib import Path
 from docking_matrix.pipeline import Pipeline, read_inputs
 from docking_matrix.ui.application import App
@@ -20,12 +21,41 @@ def main(argv=None):
     parser.add_argument("--output", help="Carpeta nueva para el lote CLI")
     parser.add_argument("--taxon", type=int, default=9606)
     parser.add_argument(
+        "--providers",
+        help="Fuentes separadas por comas: alphafold,pdb,swissmodel,colabfold,esmfold",
+    )
+    parser.add_argument(
+        "--colabfold-config", help="Archivo JSON de configuración de ColabFold (opcional)"
+    )
+    parser.add_argument("--list-cds", help="Accesión genómica NCBI: listar CDS sin generar modelos")
+    parser.add_argument(
         "--esm-max-length",
         type=int,
         default=400,
         help="Límite conservador local; no garantiza aceptación del servidor",
     )
     args = parser.parse_args(argv)
+    if args.list_cds:
+        from docking_matrix.structures.data_fetcher import StructureFetcher
+        from docking_matrix.structures.sequences import SequenceResolver
+
+        if not args.output:
+            parser.error("--list-cds requiere --output para guardar los metadatos, sin predicción")
+        directory = Path(args.output)
+        directory.mkdir(parents=True, exist_ok=True)
+        resolver = SequenceResolver(StructureFetcher(directory))
+        records = resolver.genome(args.list_cds)
+        (directory / "cds.json").write_text(
+            json.dumps([r.to_dict() for r in records], indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        (directory / "cds_omitidas.json").write_text(
+            json.dumps(resolver.cds_issues, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        print(
+            f"{len(records)} CDS recuperadas. Selecciona proteínas antes de predecir; metadatos en {directory / 'cds.json'}"
+        )
+        return
     if args.prepare_csv:
         if not args.output:
             parser.error("--prepare-csv requiere --output")
@@ -45,6 +75,12 @@ def main(argv=None):
             albumin=False,
             allow_fallback=args.allow_fallback,
             esm_max_length=args.esm_max_length,
+            provider_order=args.providers.split(",") if args.providers else None,
+            colabfold=(
+                json.loads(Path(args.colabfold_config).read_text(encoding="utf-8"))
+                if args.colabfold_config
+                else None
+            ),
         )
         try:
             batch.prepare(

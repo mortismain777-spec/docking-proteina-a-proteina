@@ -2,6 +2,23 @@
 
 **English** | [Español](README.es.md)
 
+**Version 0.5.0 for Windows x64:** get the installer from
+[GitHub Releases](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases).
+It includes Python and the official Google Colab connector. **Cargar Excel**
+imports `.xlsx` inputs by accession or sequence. Use **Aplicar grupo/categoría**
+to save each row's role and category. **Buscar en todas las bases** lists
+existing AlphaFold DB, PDB and applicable SWISS-MODEL candidates. The public
+ESMFold v1 prediction endpoint was retired. Use ColabFold or import a model.
+
+**Sequence inputs:** FASTA, NCBI Protein/GenBank CDS, exact-sequence model retrieval,
+variants and optional ColabFold / AlphaFold 2 are described in the
+[sequence workflow guide](docs/en/sequences.md). Existing inputs remain compatible;
+ColabFold is not installed or enabled automatically.
+
+**Automatic Google Colab:** the optional [official bridge workflow](docs/en/google-colab.md)
+sends sequences, runs ColabFold and receives validated models. Initial connection
+and free GPU availability remain subject to Google Colab; no paid plan is enabled.
+
 **Code organization:** implementation is grouped in `docking_matrix/`; tests, examples and guides have separate folders. See the [architecture and development guide](docs/en/architecture.md). The GUI remains in Spanish and existing batch formats are retained.
 
 **Author:** Andrés Ahumada · [GitHub: mortismain777-spec](https://github.com/mortismain777-spec) · **Contact:** [mortismain777@gmail.com](mailto:mortismain777@gmail.com)

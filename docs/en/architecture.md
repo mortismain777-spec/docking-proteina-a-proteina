@@ -53,6 +53,14 @@ docs/en/                     English guides
 
 ## Development checks
 
+Automatic Google Colab separates `structures/colab_bridge.py` (client/lifecycle),
+`colab_bridge_worker.py` (isolated Python 3.13 official SDK), `colab_remote.py`
+(deterministic execution, transfer and validation), and `ui/colab_connection.py`
+(user-approved connection). The main app keeps Python 3.9 compatibility.
+`setup_colab_bridge.py` installs the connector under Git-ignored `tools/`.
+Tokens stay in memory rather than batch configuration. Manual handoff remains
+available and shares exact-sequence/numbering validation. No language-model agents.
+
 Run from the project root:
 
 ```powershell

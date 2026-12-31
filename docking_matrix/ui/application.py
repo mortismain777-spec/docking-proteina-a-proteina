@@ -32,6 +32,7 @@ from docking_matrix.provider_settings import (
 from docking_matrix.project_paths import PROJECT_ROOT as ROOT, EXAMPLES_DIR, DOCS_DIR
 from docking_matrix.ui.layout import build_layout
 from docking_matrix.ui.provider_dialog import show_provider_settings
+from docking_matrix.structures.colab_remote import configuration as colab_configuration
 
 STATE_LABELS = {
     "preparado": "Listo para ejecutar",
@@ -64,7 +65,8 @@ class App(tk.Tk):
         try:
             self.provider_defaults = {
                 "provider_order": validate_order(
-                    self.preferences.get("provider_order", DEFAULT_ORDER)
+                    [p for p in self.preferences.get("provider_order", DEFAULT_ORDER) if p != "esmfold"]
+                    or list(DEFAULT_ORDER)
                 ),
                 "use_structure_cache": bool(self.preferences.get("use_structure_cache", True)),
                 "continue_provider_errors": bool(
@@ -100,6 +102,13 @@ class App(tk.Tk):
     def open_provider_settings(self):
         """Abre el diálogo de prioridad de fuentes sin iniciar descargas."""
         show_provider_settings(self)
+
+    def open_structure_workspace(self):
+        """Abre importación universal sin modificar el lote que está ejecutándose."""
+        from docking_matrix.ui.structure_workspace import StructureWorkspace
+
+        if not self.busy:
+            StructureWorkspace(self)
 
     def show_provenance(self):
         if not self.require_batch():
@@ -310,6 +319,7 @@ class App(tk.Tk):
                 region_mode=region,
                 allow_fallback=self.allow_fallback.get(),
                 **self.provider_defaults,
+                colabfold=colab_configuration(self.preferences),
             )
             self.run_task(
                 lambda: self.pipeline.prepare(self.events.put, self.stop_event),
@@ -649,6 +659,9 @@ class App(tk.Tk):
         self.tree.delete(*self.tree.get_children())
         for _, row in self.filtered().iterrows():
             values = ["" if pd.isna(row[col]) else row[col] for col in COLUMNS]
+            for role in ("Ligando", "Receptor"):
+                if row["Nombre_" + role]:
+                    values[COLUMNS.index(role)] = row["Nombre_" + role]
             values[COLUMNS.index("Estado")] = STATE_LABELS.get(row["Estado"], row["Estado"])
             self.tree.insert(
                 "",
@@ -744,10 +757,17 @@ class App(tk.Tk):
 
     def close_app(self):
         """Impide cerrar durante una tarea activa para no perder un token o resultado."""
-        if self.busy:
+        if self.busy or any(getattr(child, "busy", False) for child in self.winfo_children()):
             messagebox.showinfo(
                 "Par activo",
-                "Pulsa «Pausar tras el par activo» y espera antes de cerrar para conservar el resultado o token.",
+                "Hay una tarea activa. Detén la preparación/predicción o pulsa «Pausar tras el par activo» y espera antes de cerrar para conservar archivos, resultados y tokens.",
             )
         else:
+            from docking_matrix.structures.colab_bridge import active_bridge, set_active_bridge
+
+            try:
+                active_bridge().close()
+            except ValueError:
+                pass
+            set_active_bridge(None)
             self.destroy()

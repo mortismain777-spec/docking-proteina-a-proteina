@@ -30,6 +30,13 @@ Los directorios `.venv/`, `.playwright-browsers/`, `tools/`, `hdock_batch/`, `pd
 
 ## Recorrido de una operación
 
+La ampliación por secuencias usa `structures/sequences.py` para normalizar FASTA,
+UniProt, NCBI y CDS; `sequence_models.py` consulta APIs documentadas y verifica las
+cadenas; `universal.py` coordina la cascada; `sequence_cache.py` conserva versiones
+por secuencia/protocolo y `colabfold_provider.py` aísla el proceso externo opcional.
+`ui/structure_workspace.py` coordina su ventana y delega la lógica científica.
+Consulta [secuencias](secuencias.md). Estos módulos no contienen lógica de docking.
+
 1. `cli.py` inicia la interfaz o la preparación por consola.
 2. `ui/application.py` recoge las opciones, coordina tareas y consume eventos en el hilo Tk. `ui/layout.py` construye las pestañas y `ui/provider_dialog.py` edita la política.
 3. `Pipeline` valida entradas y conserva el estado. Delega la obtención y preparación a `structures/`; genera los pares a partir de las estructuras válidas.
@@ -52,6 +59,15 @@ Los directorios `.venv/`, `.playwright-browsers/`, `tools/`, `hdock_batch/`, `pd
 `TypedDict` explica las claves sin cambiar la representación JSON ni convertir automáticamente los datos. La validación en ejecución sigue en los validadores de CSV, modelos y lotes. El flujo `_fetch_legacy` se conserva intencionalmente para políticas históricas y PDB propios; comparte la copia de caché con el flujo configurable.
 
 ## Trabajar y comprobar cambios
+
+El modo Google Colab automático se divide en `structures/colab_bridge.py`
+(cliente y ciclo de vida), `colab_bridge_worker.py` (proceso Python 3.13 con el
+SDK oficial), `colab_remote.py` (protocolo determinista, transferencia y verificación)
+y `ui/colab_connection.py` (conexión autorizada por el usuario). El resto de la app
+conserva compatibilidad Python 3.9. `setup_colab_bridge.py` instala el conector en
+`tools/`, excluido de Git. Los tokens viven en memoria; no pertenecen a los lotes.
+El modo manual sigue en `colab_handoff.py`; ambos importan modelos con la misma
+validación de identidad y numeración. No se utilizan agentes de lenguaje.
 
 Desde la raíz:
 

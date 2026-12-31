@@ -58,6 +58,7 @@ def build_inputs(self: "App", inputs: ttk.Frame) -> None:
         ("Pegar listas de proteínas", self.paste_dialog),
         ("Cargar ejemplo", self.example),
         ("Asignar PDB propio", self.local_dialog),
+        ("Obtener estructuras · FASTA / NCBI", self.open_structure_workspace),
     ]:
         self.button(toolbar, label, command)
     ttk.Label(
@@ -96,12 +97,12 @@ def build_inputs(self: "App", inputs: ttk.Frame) -> None:
     self.allow_fallback = tk.BooleanVar(value=self.initial_fallback)
     ttk.Checkbutton(
         inputs,
-        text="Permitir fuentes alternativas según Configuración (ESMFold envía la secuencia a un servidor remoto)",
+        text="Permitir fuentes alternativas según Configuración (las fuentes remotas reciben la secuencia)",
         variable=self.allow_fallback,
     ).pack(anchor="w")
     ttk.Label(
         inputs,
-        text="Columnas opcionales: residuo_inicio,residuo_fin,cadenas,pdb_local. ESMFold: límite conservador de 400 residuos por solicitud.\nUn nombre ambiguo requiere accession. La confianza del modelo debe revisarse antes del docking.",
+        text="Columnas opcionales: residuo_inicio,residuo_fin,cadenas,pdb_local,secuencia,organismo,taxid. Para secuencias propias usa SEQ:nombre.\nImporta FASTA, NCBI o CDS desde Obtener estructuras. Revisa cobertura y confianza antes del docking.",
         wraplength=1120,
     ).pack(anchor="w", pady=5)
     self.local_label = ttk.Label(inputs, text="PDB propios asignados: 0")
