@@ -2,7 +2,7 @@
 
 [English](README.md) | **Español**
 
-**Versión 0.5.1 para Windows x64:** usa el instalador desde
+**Versión 0.5.2 para Windows x64:** usa el instalador desde
 [GitHub Releases](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases).
 Incluye Python y el conector oficial de Colab. La opción **Cargar Excel** admite
 `.xlsx` con `identificador` o `secuencia`; admite nombre, grupo, categoría e
@@ -10,8 +10,9 @@ intervalo. **Aplicar grupo/categoría** guarda la asignación de las filas
 seleccionadas. **Buscar en todas las bases** lista modelos existentes de
 AlphaFold DB, PDB y SWISS-MODEL cuando corresponde. ESMFold v1 dejó de ofrecer
 su API pública. Puedes usar ColabFold o habilitar **ESMFold2 (Biohub)** como fuente
-opcional en el código fuente actual. El instalador publicado como 0.5.1 es anterior
-a la integración. Consulta la [guía para configurar ESMFold2](docs/es/esmfold2.md).
+opcional. Si lo eliges, la aplicación recuerda tu clave de Biohub en el Administrador
+de credenciales de Windows. Consulta la [guía para configurar ESMFold2](docs/es/esmfold2.md).
+El instalador y la publicación incluyen un inventario y los avisos de licencia de sus componentes.
 
 **Organización del código:** la implementación está agrupada en `docking_matrix/`, con pruebas, ejemplos y guías en carpetas propias. Consulta la [guía de arquitectura y desarrollo](docs/es/arquitectura.md). La interfaz sigue en español y se conservan los formatos de lotes existentes.
 

@@ -2,15 +2,16 @@
 
 **English** | [Español](README.es.md)
 
-**Version 0.5.1 for Windows x64:** get the installer from
+**Version 0.5.2 for Windows x64:** get the installer from
 [GitHub Releases](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases).
 It includes Python and the official Google Colab connector. **Cargar Excel**
 imports `.xlsx` inputs by accession or sequence. Use **Aplicar grupo/categoría**
 to save each row's role and category. **Buscar en todas las bases** lists
 existing AlphaFold DB, PDB and applicable SWISS-MODEL candidates. The public
 ESMFold v1 endpoint was retired. Use ColabFold or enable the optional
-**ESMFold2 (Biohub)** source in the current source code. The published 0.5.1
-installer predates this integration. See the [ESMFold2 setup guide](docs/en/esmfold2.md).
+**ESMFold2 (Biohub)** source. The app can remember your Biohub key in Windows
+Credential Manager if you choose. See the [ESMFold2 setup guide](docs/en/esmfold2.md).
+The installer and release include an inventory and license notices for the bundled components.
 
 **Sequence inputs:** FASTA, NCBI Protein/GenBank CDS, exact-sequence model retrieval,
 variants and optional ColabFold / AlphaFold 2 are described in the

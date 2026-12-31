@@ -1,8 +1,8 @@
-; Compilar con ISCC /DPayloadDir=... /DOutputDir=... docking-matrix.iss.
+; Compilar mediante build.ps1, que pasa la versión del código a ISCC.
 [Setup]
 AppId=DockingMatrix.AndresAhumada
 AppName=Docking Matrix
-AppVersion=0.5.1
+AppVersion={#AppVersion}
 AppPublisher=Andrés Ahumada
 AppPublisherURL=https://github.com/mortismain777-spec/docking-proteina-a-proteina
 DefaultDirName={localappdata}\Programs\Docking Matrix
@@ -11,7 +11,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=Docking-Matrix-0.5.1-Windows-x64-Setup
+OutputBaseFilename=Docking-Matrix-{#AppVersion}-Windows-x64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 LicenseFile={#PayloadDir}\LICENSE
@@ -31,6 +31,7 @@ Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "__pycache__,*.pyc"; Flag
 Name: "{group}\Docking Matrix"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app.py"""; WorkingDir: "{app}"
 Name: "{autodesktop}\Docking Matrix"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app.py"""; WorkingDir: "{app}"; Tasks: desktopicon
 Name: "{group}\Documentación"; Filename: "{app}\README.es.md"
+Name: "{group}\Licencias de componentes incluidos"; Filename: "{app}\third-party-licenses\INDEX.md"
 
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Docking Matrix}"; Flags: nowait postinstall skipifsilent

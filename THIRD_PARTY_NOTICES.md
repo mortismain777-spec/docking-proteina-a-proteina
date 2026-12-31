@@ -4,6 +4,8 @@
 
 La licencia personalizada de Docking Matrix se aplica únicamente a los componentes originales del proyecto. No cambia las condiciones de sus dependencias ni concede derechos sobre código, ejecutables, modelos, estructuras o datos de terceros.
 
+Para Windows, el inventario de versiones y avisos de los paquetes realmente incluidos está en `third-party-licenses/INDEX.md` dentro de la instalación y en el ZIP de avisos de cada [publicación](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases). Ese inventario incluye las dependencias transitivas y los avisos del runtime nativo.
+
 | Componente | Relación con la app | Condiciones oficiales |
 | --- | --- | --- |
 | HDOCKlite | Motor opcional instalado por el usuario; no se distribuyen sus ejecutables en este repositorio ni en el ZIP del proyecto | [Licencia oficial](https://github.com/huang-laboratory/HDOCKlite/blob/main/LICENSE.txt): uso académico/no comercial y restricciones de redistribución; consultar a sus autores para uso comercial. |

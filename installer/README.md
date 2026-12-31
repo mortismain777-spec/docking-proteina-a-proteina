@@ -12,8 +12,14 @@ disponible para predecir.
    `requirements.txt` en `Lib/site-packages`. Añade el puente oficial fijado a
    la revisión declarada en `setup_colab_bridge.py` usando Python 3.13.
 2. Instala Inno Setup 6.7 o superior.
-3. Ejecuta `installer/build.ps1 -PythonRuntime <directorio> -Iscc <ISCC.exe> -OutputDir <salida>`.
-4. Verifica instalación y arranque desde un directorio limpio antes de publicar.
+3. Prepara un directorio de avisos complementarios con `RUNTIME.md`, una carpeta
+   `runtime/` para las licencias nativas y, si un paquete no trae su aviso,
+   `packages/<nombre>-<versión>/` para el texto de esa versión. Usa el ZIP de
+   avisos de la publicación como referencia y actualízalo si cambia el runtime.
+4. Ejecuta `installer/build.ps1 -PythonRuntime <directorio> -Iscc <ISCC.exe> -OutputDir <salida> -SupplementalNotices <avisos>`.
+5. Verifica instalación, arranque y acceso al inventario desde un directorio limpio antes de publicar.
 
-El script copia únicamente la aplicación, documentación, ejemplos y dependencias.
-El ejecutable y su huella SHA-256 quedan en el directorio de salida.
+El script inventaría los paquetes directos y transitivos que están en el runtime,
+preserva sus avisos originales y detiene la compilación si falta alguno. La carpeta
+`third-party-licenses/` se instala con la aplicación. El ejecutable, la huella
+SHA-256 y un ZIP independiente de avisos quedan en el directorio de salida.
