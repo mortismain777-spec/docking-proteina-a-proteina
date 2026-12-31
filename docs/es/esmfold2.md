@@ -36,7 +36,7 @@ Evita compartirla en capturas, CSV, cuadernos o GitHub.
   gratuita no determina las condiciones de la API para tu cuenta.
 
 La [web de Fold](https://biohub.ai/tools/fold) permite predecir manualmente.
-La prueba web de ubiquitina K6R devolvió una estructura de 76 residuos con
-cobertura completa y pLDDT medio de 90,23. La validación del conector incluyó
-ese modelo y respuestas simuladas de la API. La conexión autenticada del usuario
-se comprueba al ejecutar su primera predicción.
+Se verificó también una solicitud autenticada desde Docking Matrix. Biohub
+devolvió los 76 residuos exactos de la ubiquitina humana K6R y un pLDDT medio
+de 90,10. El PDB se pudo usar para preparar una fila de prueba en la matriz y
+exportarla a CSV y Excel, sin enviar el par a docking.

@@ -101,6 +101,24 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_pdb(invalid)
 
+    def test_predictor_order_preserves_explicit_pdb_inputs(self):
+        path = self.pdb()
+        items = read_inputs(INPUT)
+        items[0].update(identificador="K6R", pdb_local=str(path))
+        items[1]["identificador"] = "PDB:1UBQ"
+        pipeline = Pipeline.create(
+            self.root / "explicit_pdb", items, 9606, {}, False, "", albumin=False,
+            provider_order=["esmfold2"], cache_directory=self.root / "cache",
+        )
+        with patch.object(StructureFetcher, "fetch_pdb", return_value={
+            "path": str(path), "sha256": sha256(path), "source": "fixture",
+        }) as fetch_pdb:
+            pipeline.prepare()
+
+        fetch_pdb.assert_called_once_with("1UBQ")
+        self.assertEqual(pipeline.config["errors"], {})
+        self.assertEqual(len(pipeline.config["jobs"]), 1)
+
     def test_alphafold_download_and_multiple_models(self):
         client = Mock()
         response = Mock()

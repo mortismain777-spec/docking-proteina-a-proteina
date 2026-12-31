@@ -54,6 +54,7 @@ This project is source-available with commercial-use restrictions, rather than O
 | Contributions | [Contribution guide](CONTRIBUTING.en.md) | [Contribuciones](CONTRIBUTING.md) |
 | License | [Translation](LICENSE.en.md) | [Authoritative license](LICENSE) |
 | External components | [Notices](THIRD_PARTY_NOTICES.en.md) | [Avisos](THIRD_PARTY_NOTICES.md) |
+| Publication references | [How to cite the tools and data](THIRD_PARTY_NOTICES.en.md#references-for-publications) | [Referencias para publicaciones](THIRD_PARTY_NOTICES.md#referencias-para-publicaciones) |
 
 The current version also supports **local HDOCKlite computation on Linux/WSL**, traceable structure preparation, model downloads, PyMOL/ChimeraX viewing, background monitoring and desktop notifications. Local and server results remain separate. Version 0.4.0 adds **⚙ Configuración** to order and enable free structure sources: AlphaFold DB, PDB/PDBe, SWISS-MODEL Repository and ESMFold. Existing batches retain their structures and tokens.
 

@@ -32,6 +32,7 @@ conectar inicialmente el cuaderno y disponer de GPU gratuita; no activa planes d
 | Contribuciones | [Contribution guide](CONTRIBUTING.en.md) | [Contribuciones](CONTRIBUTING.md) |
 | Licencia | [Translation](LICENSE.en.md) | [Texto original](LICENSE) |
 | Componentes externos | [Notices](THIRD_PARTY_NOTICES.en.md) | [Avisos](THIRD_PARTY_NOTICES.md) |
+| Referencias para publicaciones | [How to cite the tools and data](THIRD_PARTY_NOTICES.en.md#references-for-publications) | [Cómo citar las herramientas y datos](THIRD_PARTY_NOTICES.md#referencias-para-publicaciones) |
 
 **Autor:** Andrés Ahumada · [GitHub: mortismain777-spec](https://github.com/mortismain777-spec) · **Contacto:** [mortismain777@gmail.com](mailto:mortismain777@gmail.com)
 

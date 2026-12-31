@@ -279,8 +279,12 @@ class Pipeline:
                     UniversalStructureManager,
                 )
 
-                universal = needs_sequence_pipeline(item) or bool(
-                    {"colabfold", "esmfold2"}.intersection(self.config.get("provider_order") or [])
+                local = self.config["local_pdb"].get(key) or item.get("pdb_local")
+                explicit_pdb = item["identificador"].startswith("PDB:")
+                universal = needs_sequence_pipeline(item) or (
+                    not local
+                    and not explicit_pdb
+                    and bool({"colabfold", "esmfold2"}.intersection(self.config.get("provider_order") or []))
                 )
                 fetcher.taxon = int(item.get("taxid") or self.config["taxon"])
                 if (
@@ -333,7 +337,6 @@ class Pipeline:
                     )
                     continue
                 callback({"kind": "message", "text": f"Estructura: {protein_label(item)}"})
-                local = self.config["local_pdb"].get(key) or item.get("pdb_local")
                 fetcher.chains = item.get("cadenas", "")
                 if universal:
                     residue_range = (
@@ -344,7 +347,7 @@ class Pipeline:
                     result = UniversalStructureManager(fetcher, self.config.get("colabfold")).fetch(
                         item, local, residue_range
                     )
-                elif item["identificador"].startswith("PDB:") and not local:
+                elif explicit_pdb and not local:
                     result = fetcher.fetch_pdb(item["identificador"][4:])
                 else:
                     if item.get("residuo_inicio") is not None:

@@ -32,6 +32,7 @@ Keep it out of screenshots, CSVs, notebooks, and GitHub.
   batch. The free Fold website and the authenticated API have separate terms.
 
 The [Fold website](https://biohub.ai/tools/fold) provides a manual workflow.
-The online ubiquitin K6R test returned a 76-residue model with full coverage
-and mean pLDDT of 90.23. Connector checks used that model and simulated API
-responses. The authenticated connection is checked on the user's first run.
+An authenticated request from Docking Matrix returned all 76 residues of human
+ubiquitin K6R in the exact input sequence, with mean pLDDT of 90.10. The PDB was
+used to prepare a test row in the matrix and export it to CSV and Excel without
+submitting the pair for docking.
