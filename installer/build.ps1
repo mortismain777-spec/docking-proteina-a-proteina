@@ -11,7 +11,7 @@ $payload = Join-Path $output.FullName ("payload-" + [guid]::NewGuid().ToString("
 New-Item -ItemType Directory -Path $payload | Out-Null
 Copy-Item -LiteralPath $PythonRuntime -Destination (Join-Path $payload "python") -Recurse
 $files = @(
-    "app.py", "setup_local.py", "setup_colab_bridge.py", "result_monitor.py", "requirements.txt",
+    "app.py", "setup_local.py", "setup_colab_bridge.py", "setup_dockq.py", "result_monitor.py", "requirements.txt",
     "README.md", "README.es.md", "LICENSE", "LICENSE.en.md", "CITATION.cff",
     "THIRD_PARTY_NOTICES.md", "THIRD_PARTY_NOTICES.en.md"
 )

@@ -19,6 +19,7 @@ On Windows, the exact bundled versions and notices are listed in the installed `
 | AlphaFold DB, UniProt, NCBI, PDB/PDBe and SWISS-MODEL | Remote sequence and structure sources | Their terms, data licenses, limits and citation requirements apply. Provenance is recorded for each structure. |
 | Biohub ESMFold2 | Optional remote prediction using the user's account | [API documentation](https://docs.biohub.ai/api/protein/models/fold) and [ESMFold2.1-Fast model card](https://huggingface.co/biohub/ESMFold2.1-Fast). ESMFold v1 appears in historical batches. |
 | PyMOL and ChimeraX | External viewers selected by the user | Not distributed or relicensed by this project. |
+| DockQ 2.1.3 | Optional pose comparison against experimental structures. Its separate installation preserves the original LICENSE file | [Upstream repository and MIT license](https://github.com/wallnerlab/DockQ). If used, cite [DockQ v2](https://doi.org/10.1093/bioinformatics/btae586). |
 
 Batches, downloaded structures, models, personal settings and results are not part of the distributed code. Business permission from Andrés Ahumada covers only rights he can grant over Docking Matrix; external providers may require additional permissions.
 

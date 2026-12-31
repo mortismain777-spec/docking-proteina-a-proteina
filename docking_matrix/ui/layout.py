@@ -164,7 +164,7 @@ def build_execution(self: "App", execution: ttk.Frame) -> None:
     self.retry = tk.BooleanVar(value=False)
     ttk.Checkbutton(
         self.cloud_frame,
-        text="Reintentar sólo envíos con error, después de revisar sus registros",
+        text="Incluir envíos con error al volver a pulsar «Enviar pares a HDOCK»",
         variable=self.retry,
     ).grid(row=4, column=0, columnspan=3, sticky="w", pady=4)
     self.local_frame = ttk.LabelFrame(
@@ -284,6 +284,7 @@ def build_results(self: "App", results: ttk.Frame) -> None:
     self.button(tools, "Abrir carpeta de modelos", self.open_models)
     self.button(tools, "Abrir mejor modelo en visor", self.open_viewer)
     self.button(tools, "Ver procedencia del par", self.show_provenance)
+    self.button(tools, "Comparar poses con DockQ", self.compare_poses)
     ttk.Label(
         results,
         text="Las filas aparecen al preparar pares. «Score disponible» indica un cálculo con resultado.\n«Detalle de error» explica un fallo; «Última consulta» es una fecha. El score no es afinidad experimental.",

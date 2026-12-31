@@ -57,6 +57,12 @@ This project is source-available with commercial-use restrictions, rather than O
 | External components | [Notices](THIRD_PARTY_NOTICES.en.md) | [Avisos](THIRD_PARTY_NOTICES.md) |
 | Publication references | [How to cite the tools and data](THIRD_PARTY_NOTICES.en.md#references-for-publications) | [Referencias para publicaciones](THIRD_PARTY_NOTICES.md#referencias-para-publicaciones) |
 
+To compare docking poses with an experimental PDB or mmCIF, run `python setup_dockq.py`
+from the app environment. Select a pair with downloaded models in **Resultados y modelos**
+and click **Comparar poses con DockQ**. Enter chains from the pose and the reference in
+corresponding order. The tool saves per-pose DockQ, native-contact fraction, iRMSD and LRMSD
+as CSV and Excel with chain mapping and provenance in the models folder.
+
 The current version also supports **local HDOCKlite computation on Linux/WSL**, traceable structure preparation, model downloads, PyMOL/ChimeraX viewing, background monitoring and desktop notifications. Local and server results remain separate. Version 0.4.0 adds **⚙ Configuración** to order and enable free structure sources: AlphaFold DB, PDB/PDBe, SWISS-MODEL Repository and ESMFold. Existing batches retain their structures and tokens.
 
 ## 1. Install the application

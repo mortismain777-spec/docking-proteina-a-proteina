@@ -755,6 +755,19 @@ class App(tk.Tk):
             write_json(ROOT / "user_settings.json", self.preferences)
             subprocess.Popen([executable, str(files[0])], cwd=str(directory))
 
+    def compare_poses(self):
+        if not self.require_batch():
+            return
+        row = self.selected_row()
+        if row is None:
+            return
+        if not row["Carpeta_Modelos"]:
+            messagebox.showinfo("Modelos pendientes", "Descarga los modelos del par antes de compararlos.")
+            return
+        from docking_matrix.ui.pose_dialog import show_pose_comparison
+
+        self.guarded(lambda: show_pose_comparison(self, row["Carpeta_Modelos"]))
+
     def close_app(self):
         """Impide cerrar durante una tarea activa para no perder un token o resultado."""
         if self.busy or any(getattr(child, "busy", None) is True for child in self.winfo_children()):

@@ -145,6 +145,16 @@ Si tu red usa una CA institucional y aparece `CERTIFICATE_VERIFY_FAILED`, config
 7. El seguimiento automático está activado por defecto: consulta cada 5 minutos, descarga 5 modelos por par y solicita un aviso de Windows al aparecer un score. Puedes ajustar intervalo (1–60 min) y modelos (1–20). «Consultar HDOCK y descargar modelos» solicita una revisión inmediata, sin reenviar trabajos.
 8. En «Resultados y modelos» filtra A/B/C/control, abre la carpeta/modelo y exporta la vista. «Etapa del par» describe progreso; «Detalle de error» explica fallos; «Última consulta» es una fecha. Los contadores distinguen proteínas, pares preparados, pares enviados a HDOCK y resultados listos.
 
+Para evaluar poses con una referencia experimental, ejecuta `python setup_dockq.py`
+desde el mismo entorno de la app. En «Resultados y modelos», selecciona un par
+con modelos descargados y pulsa «Comparar poses con DockQ». Abre un PDB o mmCIF
+y escribe las cadenas de la pose y de la referencia en el mismo orden biológico
+(por ejemplo `A,B` y `A,D` si corresponden a RAP1 y TRF2). DockQ compara los
+residuos homólogos y conserva la correspondencia de las sustituciones. Para el
+par mutante, la comparación con la referencia silvestre indica similitud de la
+pose. El informe `dockq.csv`, `dockq.xlsx` y su procedencia quedan en la carpeta
+de modelos, con el rango original, DockQ, fracción de contactos nativos, iRMSD y LRMSD.
+
 ## Seguimiento y modelos
 
 El monitor es un proceso local independiente. Se inicia después del envío si la opción automática está marcada; para lotes ya enviados utiliza «Activar seguimiento en segundo plano». Continúa si cierras la ventana, mientras Windows permanezca encendido, conectado y sin suspender. No puede notificar con el equipo apagado y no se instala como servicio ni tarea al inicio de Windows. Tras reiniciar, abre el lote y reactiva el seguimiento. Se detiene al completar los modelos de los pares aceptados, al pausarlo o tras 48 horas.
