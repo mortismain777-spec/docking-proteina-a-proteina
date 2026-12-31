@@ -3,11 +3,12 @@
 from __future__ import annotations
 import json
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from docking_matrix.project_paths import PROJECT_ROOT as ROOT
 from docking_matrix.pipeline import write_json
 from docking_matrix.provider_settings import PROVIDERS, validate_order, policy_from_config
 from docking_matrix.structures.colab_handoff import notebook_url, preferred_mode
+from docking_matrix.structures.esmfold2 import api_key, set_session_key
 
 
 def show_provider_settings(self):
@@ -34,7 +35,7 @@ def show_provider_settings(self):
     panel.bind("<Configure>", lambda event: canvas.configure(scrollregion=canvas.bbox("all")))
     canvas.bind("<Configure>", lambda event: canvas.itemconfigure(interior, width=event.width))
     ttk.Label(
-        panel, text="Fuentes gratuitas para nuevos lotes", font=("Segoe UI", 15, "bold")
+        panel, text="Fuentes de estructuras para nuevos lotes", font=("Segoe UI", 15, "bold")
     ).pack(anchor="w")
     ttk.Label(
         panel,
@@ -101,9 +102,34 @@ def show_provider_settings(self):
     ).pack(anchor="w", pady=8)
     ttk.Label(
         panel,
-        text="PDB: estructura experimental existente, cadena y secuencia verificadas.\nSWISS-MODEL Repository: descarga modelos existentes; no crea modelos nuevos ni requiere token.\nESMFold: genera un modelo nuevo en un servidor remoto, hasta el límite configurado.\nNo se han incorporado servicios de pago. GMQE/QMEAN no se interpretan como pLDDT.",
+        text="PDB y SWISS-MODEL descargan estructuras existentes. GMQE/QMEAN no se interpretan como pLDDT. Las predicciones de ESMFold2 usan tu cuenta de Biohub y su cuota.",
         wraplength=790,
     ).pack(anchor="w", pady=6)
+    biohub = ttk.LabelFrame(panel, text="ESMFold2 · Biohub", padding=6)
+    biohub.pack(fill="x", pady=5)
+    biohub_status = tk.StringVar(
+        value="Clave disponible para esta sesión." if api_key() else "Sin clave de Biohub."
+    )
+
+    def change_biohub_key():
+        key = simpledialog.askstring(
+            "Clave de Biohub",
+            "Introduce tu clave de Biohub. Quedará en memoria hasta cerrar la aplicación. "
+            "Deja el campo vacío para quitarla de esta sesión.",
+            show="*",
+            parent=window,
+        )
+        if key is None:
+            return
+        try:
+            set_session_key(key)
+        except ValueError as exc:
+            messagebox.showerror("Clave de Biohub", str(exc), parent=window)
+            return
+        biohub_status.set("Clave disponible para esta sesión." if api_key() else "Sin clave de Biohub.")
+
+    ttk.Button(biohub, text="Introducir clave de Biohub…", command=change_biohub_key).pack(side="left")
+    ttk.Label(biohub, textvariable=biohub_status).pack(side="left", padx=8)
     cf = self.preferences.get("colabfold", {})
     remote = ttk.LabelFrame(
         panel, text="ColabFold en Google Colab · gratuito, sujeto a cuotas", padding=6

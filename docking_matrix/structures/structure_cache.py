@@ -45,7 +45,7 @@ def pdb_info(path, method="", expected_sequence=None):
         if key in residues:
             continue
         residues[key] = AA.get(line[17:20], "X")
-        if method in ("AlphaFold", "ESMFold", "ColabFold"):
+        if method in ("AlphaFold", "ESMFold", "ESMFold2", "ColabFold"):
             try:
                 value = float(line[60:66])
                 confidence.append(value if math.isfinite(value) and 0 <= value <= 100 else None)

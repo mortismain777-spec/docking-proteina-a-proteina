@@ -22,6 +22,7 @@ from docking_matrix.structures.sequence_models import (
 from docking_matrix.structures.sequences import SequenceResolver
 from docking_matrix.structures.structure_cache import pdb_info
 from docking_matrix.structures.colabfold_provider import ColabFoldProvider
+from docking_matrix.structures import esmfold2
 
 
 def needs_sequence_pipeline(item):
@@ -150,6 +151,8 @@ class UniversalStructureManager:
             }
             if provider == "colabfold":
                 settings["colabfold"] = self.colabfold
+            if provider == "esmfold2":
+                settings["model"] = esmfold2.MODEL
             try:
                 available = None
                 cache_allowed = f.use_structure_cache
@@ -251,6 +254,8 @@ class UniversalStructureManager:
                         raise ValueError(
                             "Ningún candidato cubre la secuencia atómica: " + " | ".join(failures)
                         )
+                elif provider == "esmfold2":
+                    result = esmfold2.predict(f, sequence, start)
                 elif provider == "esmfold":
                     f.sequences["SEQ:" + record.sha256] = record.sequence
                     original_directory = f.directory
@@ -285,7 +290,7 @@ class UniversalStructureManager:
                 result = self._finish(result, record, item, residue_range)
                 self.cache.store(sequence, provider, settings, result)
                 return result
-            except InterruptedError:
+            except (InterruptedError, esmfold2.BiohubRejected):
                 raise
             except (
                 ValueError,

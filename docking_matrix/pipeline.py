@@ -279,8 +279,8 @@ class Pipeline:
                     UniversalStructureManager,
                 )
 
-                universal = needs_sequence_pipeline(item) or "colabfold" in self.config.get(
-                    "provider_order", []
+                universal = needs_sequence_pipeline(item) or bool(
+                    {"colabfold", "esmfold2"}.intersection(self.config.get("provider_order") or [])
                 )
                 fetcher.taxon = int(item.get("taxid") or self.config["taxon"])
                 if (
@@ -442,6 +442,7 @@ class Pipeline:
                 if source.get("structure_source") in (
                     "AlphaFold",
                     "ESMFold",
+                    "ESMFold2",
                     "ColabFold",
                 ) or "alphafold" in source.get("source", ""):
                     confidence = pdb_info(target, source.get("structure_source", "AlphaFold"))

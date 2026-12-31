@@ -22,7 +22,7 @@ def main(argv=None):
     parser.add_argument("--taxon", type=int, default=9606)
     parser.add_argument(
         "--providers",
-        help="Fuentes separadas por comas: alphafold,pdb,swissmodel,colabfold,esmfold",
+        help="Fuentes separadas por comas: alphafold,pdb,swissmodel,colabfold,esmfold2",
     )
     parser.add_argument(
         "--colabfold-config", help="Archivo JSON de configuración de ColabFold (opcional)"

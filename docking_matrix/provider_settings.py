@@ -5,6 +5,7 @@ PROVIDERS = {
     "pdb": "PDB / PDBe · estructura experimental",
     "swissmodel": "SWISS-MODEL Repository · modelo existente",
     "esmfold": "ESMFold v1 · servicio retirado (lotes históricos)",
+    "esmfold2": "ESMFold2 · predicción remota de Biohub con clave",
     "colabfold": "ColabFold / AlphaFold 2 · Google Colab o local",
 }
 DEFAULT_ORDER = ["alphafold", "pdb", "swissmodel"]
@@ -12,6 +13,7 @@ LEGACY_ORDER = ["alphafold", "esmfold"]
 METHOD_PROVIDER = {
     "AlphaFold": "alphafold",
     "ESMFold": "esmfold",
+    "ESMFold2": "esmfold2",
     "ColabFold": "colabfold",
     "PDB (PDBe)": "pdb",
     "PDB (RCSB)": "pdb",

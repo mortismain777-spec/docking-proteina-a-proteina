@@ -9,7 +9,9 @@ Incluye Python y el conector oficial de Colab. La opción **Cargar Excel** admit
 intervalo. **Aplicar grupo/categoría** guarda la asignación de las filas
 seleccionadas. **Buscar en todas las bases** lista modelos existentes de
 AlphaFold DB, PDB y SWISS-MODEL cuando corresponde. ESMFold v1 dejó de ofrecer
-su API pública. Para nuevas predicciones usa ColabFold o importa el modelo.
+su API pública. Puedes usar ColabFold o habilitar **ESMFold2 (Biohub)** como fuente
+opcional en el código fuente actual. El instalador publicado como 0.5.1 es anterior
+a la integración. Consulta la [guía para configurar ESMFold2](docs/es/esmfold2.md).
 
 **Organización del código:** la implementación está agrupada en `docking_matrix/`, con pruebas, ejemplos y guías en carpetas propias. Consulta la [guía de arquitectura y desarrollo](docs/es/arquitectura.md). La interfaz sigue en español y se conservan los formatos de lotes existentes.
 

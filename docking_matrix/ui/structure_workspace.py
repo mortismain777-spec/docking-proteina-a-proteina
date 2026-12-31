@@ -149,7 +149,7 @@ class StructureWorkspace(tk.Toplevel):
         ttk.Combobox(
             actions,
             textvariable=self.provider,
-            values=["Preferencias", "alphafold", "pdb", "swissmodel", "colabfold"],
+            values=["Preferencias", "alphafold", "pdb", "swissmodel", "colabfold", "esmfold2"],
             state="readonly",
             width=13,
         ).pack(side="left")
@@ -187,7 +187,7 @@ class StructureWorkspace(tk.Toplevel):
         ttk.Combobox(
             imports,
             textvariable=self.import_source,
-            values=["Local", "AlphaFold", "ColabFold", "ESMFold"],
+            values=["Local", "AlphaFold", "ColabFold", "ESMFold", "ESMFold2"],
             state="readonly",
             width=13,
         ).pack(side="left")
@@ -708,6 +708,7 @@ class StructureWorkspace(tk.Toplevel):
                     "AlphaFold": "alphafold",
                     "ColabFold": "colabfold",
                     "ESMFold": "esmfold",
+                    "ESMFold2": "esmfold2",
                 }[source],
                 prediction_method=source + "; importación manual, origen declarado por el usuario",
                 user_declared_provider=True,

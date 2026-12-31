@@ -631,10 +631,10 @@ class StructureFetcher:
                     result = fetch_pdb_repository(self, accession, residue_range)
                 elif provider == "swissmodel":
                     result = fetch_swiss_repository(self, accession, residue_range)
-                elif provider == "colabfold":
-                    # La configuración de ColabFold y la secuencia se gestionan por la vía universal.
+                elif provider in ("colabfold", "esmfold2"):
+                    # Los proveedores nuevos se gestionan por la vía universal.
                     raise ProviderMiss(
-                        "ColabFold requiere la sección Obtener estructuras por secuencia y su configuración explícita."
+                        "Usa Obtener estructuras por secuencia para este proveedor."
                     )
                 else:
                     result = self._fold(accession, residue_range)
