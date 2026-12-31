@@ -10,6 +10,7 @@ from email.utils import parsedate_to_datetime
 
 import requests
 
+from docking_matrix.structures import biohub_credentials
 from docking_matrix.structures.sequence_models import exact_chain_pdb
 from docking_matrix.structures.structure_cache import pdb_info
 
@@ -25,15 +26,21 @@ class BiohubRejected(ValueError):
 
 
 def api_key():
-    """La clave gráfica vive en memoria; la consola puede usar su entorno."""
-    return _session_key if _session_key is not None else os.environ.get("BIOHUB_API_KEY", "").strip()
+    """Resuelve la clave de sesión, del entorno o del almacén de Windows."""
+    if _session_key is not None:
+        return _session_key
+    return os.environ.get("BIOHUB_API_KEY", "").strip() or biohub_credentials.read_key()
 
 
-def set_session_key(value):
+def set_session_key(value, remember=False):
     global _session_key, _quota_pause_until, _credits_blocked
     value = value.strip()
-    if value and (not value.isascii() or any(char.isspace() for char in value)):
+    if value and (not value.isascii() or not value.isprintable() or any(char.isspace() for char in value)):
         raise ValueError("Pega la clave de Biohub sin espacios.")
+    if remember:
+        if not value:
+            raise ValueError("Introduce una clave para recordarla.")
+        biohub_credentials.save_key(value)
     _session_key = value
     _quota_pause_until = 0.0
     _credits_blocked = False

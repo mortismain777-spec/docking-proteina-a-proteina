@@ -50,10 +50,23 @@ class BiohubTests(unittest.TestCase):
         self.assertEqual(len(list(self.fetcher.directory.glob("*.pdb"))), 1)
 
     def test_missing_key_does_not_send_sequence(self):
-        with patch.object(esmfold2, "_session_key", None), patch.dict(os.environ, {"BIOHUB_API_KEY": ""}):
+        with patch.object(esmfold2, "_session_key", None), patch.dict(os.environ, {"BIOHUB_API_KEY": ""}), patch.object(esmfold2.biohub_credentials, "read_key", return_value=""):
             with self.assertRaisesRegex(ValueError, "NEEDS_CONNECTION"):
                 esmfold2.predict(self.fetcher, "AG", 1)
         self.fetcher.remote_client.post.assert_not_called()
+
+    def test_credential_write_requires_explicit_opt_in(self):
+        with patch.object(esmfold2.biohub_credentials, "save_key") as save_key:
+            esmfold2.set_session_key("session-only")
+            save_key.assert_not_called()
+            esmfold2.set_session_key("remembered", remember=True)
+            save_key.assert_called_once_with("remembered")
+
+    def test_saved_credential_is_available_in_a_new_session(self):
+        store = esmfold2.biohub_credentials
+        with patch.object(esmfold2, "_session_key", None), patch.dict(os.environ, {"BIOHUB_API_KEY": ""}):
+            with patch.object(store, "read_key", return_value="remembered"):
+                self.assertEqual(esmfold2.api_key(), "remembered")
 
     def test_quota_failure_is_one_attempt_and_no_model(self):
         self.response.status_code = 402

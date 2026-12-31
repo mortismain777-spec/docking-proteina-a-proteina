@@ -7,6 +7,7 @@ from tkinter import messagebox, simpledialog, ttk
 from docking_matrix.project_paths import PROJECT_ROOT as ROOT
 from docking_matrix.pipeline import write_json
 from docking_matrix.provider_settings import PROVIDERS, validate_order, policy_from_config
+from docking_matrix.structures import biohub_credentials
 from docking_matrix.structures.colab_handoff import notebook_url, preferred_mode
 from docking_matrix.structures.esmfold2 import api_key, set_session_key
 
@@ -111,32 +112,62 @@ def show_provider_settings(self):
     ).pack(anchor="w", pady=6)
     biohub = ttk.LabelFrame(panel, text="ESMFold2 · Biohub", padding=6)
     biohub.pack(fill="x", pady=5)
-    biohub_status = tk.StringVar(
-        value="Clave disponible para esta sesión." if api_key() else "Sin clave de Biohub."
-    )
+    biohub_status = tk.StringVar()
+    remember = tk.BooleanVar(value=False)
+
+    def refresh_biohub_status():
+        try:
+            if biohub_credentials.read_key():
+                status = "Hay una clave recordada en este equipo."
+            elif api_key():
+                status = "Clave disponible para esta sesión."
+            else:
+                status = "Sin clave de Biohub."
+        except OSError as exc:
+            status = str(exc)
+        biohub_status.set(status)
 
     def change_biohub_key():
         key = simpledialog.askstring(
             "Clave de Biohub",
-            "Introduce tu clave de Biohub. Quedará en memoria hasta cerrar la aplicación. "
-            "Deja el campo vacío para quitarla de esta sesión.",
+            "Introduce tu clave de Biohub. Se recordará solo si marcaste la opción de guardarla.",
             show="*",
             parent=window,
         )
-        if key is None:
+        if not key or not key.strip():
             return
         try:
-            set_session_key(key)
-        except ValueError as exc:
+            set_session_key(key, remember=remember.get())
+        except (ValueError, OSError) as exc:
             messagebox.showerror("Clave de Biohub", str(exc), parent=window)
             return
-        biohub_status.set("Clave disponible para esta sesión." if api_key() else "Sin clave de Biohub.")
+        refresh_biohub_status()
 
-    ttk.Button(biohub, text="Introducir clave de Biohub…", command=change_biohub_key).pack(side="left")
-    ttk.Label(biohub, textvariable=biohub_status).pack(side="left", padx=8)
+    def remove_biohub_key():
+        try:
+            if biohub_credentials.available():
+                biohub_credentials.forget_key()
+            set_session_key("")
+        except OSError as exc:
+            messagebox.showerror("Clave de Biohub", str(exc), parent=window)
+            return
+        refresh_biohub_status()
+
+    if biohub_credentials.available():
+        ttk.Checkbutton(biohub, text="Recordar esta clave en este equipo", variable=remember).pack(
+            anchor="w"
+        )
+    credential_buttons = ttk.Frame(biohub)
+    credential_buttons.pack(anchor="w")
+    ttk.Button(credential_buttons, text="Introducir clave de Biohub…", command=change_biohub_key).pack(
+        side="left"
+    )
+    ttk.Button(credential_buttons, text="Quitar clave", command=remove_biohub_key).pack(side="left", padx=6)
+    ttk.Label(biohub, textvariable=biohub_status).pack(anchor="w")
+    refresh_biohub_status()
     ttk.Label(
         panel,
-        text="La clave dura hasta cerrar la app. Para usar ESMFold2 en el orden automático, actívalo arriba y guarda la configuración.",
+        text="Para usar ESMFold2 en el orden automático, actívalo arriba y guarda la configuración.",
         wraplength=750,
     ).pack(anchor="w")
     cf = self.preferences.get("colabfold", {})

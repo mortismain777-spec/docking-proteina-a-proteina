@@ -18,7 +18,7 @@ foreach ($relative in ($files + @("docs", "examples", "docking_matrix"))) {
     Copy-Item -LiteralPath (Join-Path $project $relative) -Destination $payload -Recurse
 }
 $python = Join-Path $payload "python\python.exe"
-& $python -c "import tkinter, gemmi, pandas, openpyxl, colab_mcp"
+& $python -c "import tkinter, gemmi, pandas, openpyxl, colab_mcp; from win32ctypes.pywin32 import win32cred"
 if ($LASTEXITCODE) { throw "El runtime de distribución no contiene las dependencias." }
 & $Iscc "/Q" "/DPayloadDir=$payload" "/DOutputDir=$($output.FullName)" (Join-Path $PSScriptRoot "docking-matrix.iss")
 if ($LASTEXITCODE) { throw "El compilador no generó el instalador." }

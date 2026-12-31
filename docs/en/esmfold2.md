@@ -8,9 +8,11 @@ and original residue numbering.
 1. Sign in at [Biohub API Access](https://biohub.ai/api-access). Review your
    **Rate Limits** and available credits for the model.
 2. Create your own key under [API Keys](https://biohub.ai/api-access/api-keys).
-3. Open **Configuración → Introducir clave de Biohub…** and paste the key in
-   the masked field. The key stays in memory for the session. For command-line
-   use, supply the `BIOHUB_API_KEY` environment variable.
+3. In **Configuración**, check **Recordar esta clave en este equipo** to keep
+   the key across restarts on Windows. Click **Introducir clave de Biohub…**
+   and paste it in the masked field. Leave the box unchecked to use the new
+   key for this session. **Quitar clave** clears the saved and session copies.
+   For command-line use, supply the `BIOHUB_API_KEY` environment variable.
 4. In **Obtener estructuras**, select a protein, choose **esmfold2**, and
    click **Obtener estructuras**. To include the provider in **Preferencias**,
    enable it in the provider list and click **Guardar configuración**. To reopen

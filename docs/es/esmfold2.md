@@ -8,9 +8,11 @@ modelo y numeración de referencia.
 1. Inicia sesión en [Biohub API Access](https://biohub.ai/api-access) y revisa
    **Rate Limits** y los créditos de tu cuenta para ese modelo.
 2. Crea una clave propia en [API Keys](https://biohub.ai/api-access/api-keys).
-3. En la aplicación, abre **Configuración → Introducir clave de Biohub…**. Pégala
-   en el campo oculto. Permanece en memoria durante la sesión. En consola puedes
-   proporcionar la variable de entorno `BIOHUB_API_KEY`.
+3. En **Configuración**, marca **Recordar esta clave en este equipo** si quieres
+   conservarla entre reinicios en Windows. Pulsa **Introducir clave de Biohub…**
+   y pégala en el campo oculto. Con la casilla desmarcada, la clave nueva se usa
+   solo en esa sesión. **Quitar clave** borra la copia guardada y la de la sesión.
+   En consola puedes proporcionar la variable de entorno `BIOHUB_API_KEY`.
 4. En **Obtener estructuras**, elige la proteína, selecciona la fuente
    **esmfold2** y pulsa **Obtener estructuras**. Comprueba que la fila muestre
    **ESMFold2** y pLDDT. Para incluirla en **Preferencias**, actívala en la
