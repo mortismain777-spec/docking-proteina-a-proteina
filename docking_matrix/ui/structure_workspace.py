@@ -12,11 +12,14 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from docking_matrix.pipeline import write_json
 from docking_matrix.project_paths import PROJECT_ROOT
 from docking_matrix.structures.data_fetcher import StructureFetcher
 from docking_matrix.structures.sequences import parse_fasta, SequenceResolver, mutate
 from docking_matrix.structures.universal import UniversalStructureManager
 from docking_matrix.structures.workspace_inputs import excel_entries, matrix_group, resolve_excel_entry
+
+WORKSPACE_SOURCES = ("Preferencias", "alphafold", "pdb", "swissmodel", "colabfold", "esmfold2")
 
 
 class StructureWorkspace(tk.Toplevel):
@@ -144,15 +147,23 @@ class StructureWorkspace(tk.Toplevel):
             ("Exportar FASTA", self.export_fasta),
         ):
             ttk.Button(actions, text=label, command=command).pack(side="left", padx=2)
-        ttk.Label(actions, text="Fuente:").pack(side="left")
-        self.provider = tk.StringVar(value="Preferencias")
+        source_row = ttk.Frame(panel)
+        source_row.pack(fill="x", pady=(0, 4))
+        ttk.Label(source_row, text="Fuente:").pack(side="left")
+        saved_source = app.preferences.get("workspace_source")
+        self.provider = tk.StringVar(
+            value=saved_source if saved_source in WORKSPACE_SOURCES else "Preferencias"
+        )
         ttk.Combobox(
-            actions,
+            source_row,
             textvariable=self.provider,
-            values=["Preferencias", "alphafold", "pdb", "swissmodel", "colabfold", "esmfold2"],
+            values=WORKSPACE_SOURCES,
             state="readonly",
             width=13,
         ).pack(side="left")
+        ttk.Button(source_row, text="Recordar esta fuente", command=self.remember_source).pack(
+            side="left", padx=4
+        )
         changes = ttk.Frame(panel)
         changes.pack(fill="x", pady=5)
         ttk.Label(changes, text="Mutaciones (secuencia completa; ej. A1V,G5D):").pack(side="left")
@@ -542,10 +553,19 @@ class StructureWorkspace(tk.Toplevel):
         self.guard(open_previous)
 
     def remember_colab_request(self, path):
-        from docking_matrix.pipeline import write_json
-
         self.app.preferences["last_colabfold_request"] = str(path)
         write_json(PROJECT_ROOT / "user_settings.json", self.app.preferences)
+
+    def remember_source(self):
+        selected = self.provider.get()
+        updated = {**self.app.preferences, "workspace_source": selected}
+        try:
+            write_json(PROJECT_ROOT / "user_settings.json", updated)
+        except OSError as exc:
+            messagebox.showerror("No se guardó la fuente", str(exc), parent=self)
+            return
+        self.app.preferences = updated
+        messagebox.showinfo("Fuente guardada", f"La ventana volverá a abrir con {selected}.", parent=self)
 
     def preview(self):
         def show():
@@ -638,6 +658,8 @@ class StructureWorkspace(tk.Toplevel):
                     "Las fuentes alternativas están desactivadas en la ventana principal; actívalas para usar este proveedor."
                 )
             self.fetcher.provider_order = order
+            self.fetcher.use_structure_cache = self.app.provider_defaults["use_structure_cache"]
+            self.fetcher.continue_provider_errors = self.app.provider_defaults["continue_provider_errors"]
 
             def work():
                 results = {}

@@ -25,8 +25,12 @@ def show_provider_settings(self):
     )
     window.transient(self)
     window.grab_set()
-    canvas = tk.Canvas(window, highlightthickness=0)
-    scrollbar = ttk.Scrollbar(window, orient="vertical", command=canvas.yview)
+    footer = ttk.Frame(window, padding=(18, 8))
+    footer.pack(side="bottom", fill="x")
+    body = ttk.Frame(window)
+    body.pack(fill="both", expand=True)
+    canvas = tk.Canvas(body, highlightthickness=0)
+    scrollbar = ttk.Scrollbar(body, orient="vertical", command=canvas.yview)
     scrollbar.pack(side="right", fill="y")
     canvas.pack(side="left", fill="both", expand=True)
     canvas.configure(yscrollcommand=scrollbar.set)
@@ -130,6 +134,11 @@ def show_provider_settings(self):
 
     ttk.Button(biohub, text="Introducir clave de Biohub…", command=change_biohub_key).pack(side="left")
     ttk.Label(biohub, textvariable=biohub_status).pack(side="left", padx=8)
+    ttk.Label(
+        panel,
+        text="La clave dura hasta cerrar la app. Para usar ESMFold2 en el orden automático, actívalo arriba y guarda la configuración.",
+        wraplength=750,
+    ).pack(anchor="w")
     cf = self.preferences.get("colabfold", {})
     remote = ttk.LabelFrame(
         panel, text="ColabFold en Google Colab · gratuito, sujeto a cuotas", padding=6
@@ -280,8 +289,6 @@ def show_provider_settings(self):
         except (ValueError, OSError) as exc:
             messagebox.showerror("Configuración no guardada", str(exc), parent=window)
 
-    footer = ttk.Frame(panel)
-    footer.pack(side="bottom", fill="x", pady=8)
     ttk.Button(footer, text="Guardar configuración", command=save).pack(side="right", padx=3)
 
     def close():

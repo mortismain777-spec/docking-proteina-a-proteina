@@ -13,7 +13,9 @@ and original residue numbering.
    use, supply the `BIOHUB_API_KEY` environment variable.
 4. In **Obtener estructuras**, select a protein, choose **esmfold2**, and
    click **Obtener estructuras**. To include the provider in **Preferencias**,
-   enable it in the provider list and save the order.
+   enable it in the provider list and click **Guardar configuración**. To reopen
+   the structure window with the current source selected, click **Recordar esta
+   fuente**. Save **Preferencias** here to use the configured provider order.
 
 The key is sent only to the [official Biohub API](https://docs.biohub.ai/api/protein/models/fold).
 Keep it out of screenshots, CSVs, notebooks, and GitHub.

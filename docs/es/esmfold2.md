@@ -14,7 +14,9 @@ modelo y numeración de referencia.
 4. En **Obtener estructuras**, elige la proteína, selecciona la fuente
    **esmfold2** y pulsa **Obtener estructuras**. Comprueba que la fila muestre
    **ESMFold2** y pLDDT. Para incluirla en **Preferencias**, actívala en la
-   lista de proveedores y guarda el orden.
+   lista de proveedores y pulsa **Guardar configuración**. Para que esa ventana
+   vuelva a abrir con una fuente concreta, pulsa **Recordar esta fuente**. Puedes
+   volver a seleccionar y recordar **Preferencias** para usar el orden guardado.
 
 La clave se envía únicamente a la [API oficial de Biohub](https://docs.biohub.ai/api/protein/models/fold).
 Evita compartirla en capturas, CSV, cuadernos o GitHub.
