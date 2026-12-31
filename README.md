@@ -2,7 +2,7 @@
 
 **English** | [Español](README.es.md)
 
-**Version 0.5.0 for Windows x64:** get the installer from
+**Version 0.5.1 for Windows x64:** get the installer from
 [GitHub Releases](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases).
 It includes Python and the official Google Colab connector. **Cargar Excel**
 imports `.xlsx` inputs by accession or sequence. Use **Aplicar grupo/categoría**

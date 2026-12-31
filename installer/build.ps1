@@ -20,8 +20,8 @@ foreach ($relative in ($files + @("docs", "examples", "docking_matrix"))) {
 $python = Join-Path $payload "python\python.exe"
 & $python -c "import tkinter, gemmi, pandas, openpyxl, colab_mcp"
 if ($LASTEXITCODE) { throw "El runtime de distribución no contiene las dependencias." }
-& $Iscc "/DPayloadDir=$payload" "/DOutputDir=$($output.FullName)" (Join-Path $PSScriptRoot "docking-matrix.iss")
+& $Iscc "/Q" "/DPayloadDir=$payload" "/DOutputDir=$($output.FullName)" (Join-Path $PSScriptRoot "docking-matrix.iss")
 if ($LASTEXITCODE) { throw "El compilador no generó el instalador." }
-$binary = Join-Path $output.FullName "Docking-Matrix-0.5.0-Windows-x64-Setup.exe"
+$binary = Join-Path $output.FullName "Docking-Matrix-0.5.1-Windows-x64-Setup.exe"
 $hash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  $(Split-Path -Leaf $binary)" | Set-Content -LiteralPath "$binary.sha256" -Encoding ascii

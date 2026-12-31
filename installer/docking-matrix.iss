@@ -2,7 +2,7 @@
 [Setup]
 AppId=DockingMatrix.AndresAhumada
 AppName=Docking Matrix
-AppVersion=0.5.0
+AppVersion=0.5.1
 AppPublisher=Andrés Ahumada
 AppPublisherURL=https://github.com/mortismain777-spec/docking-proteina-a-proteina
 DefaultDirName={localappdata}\Programs\Docking Matrix
@@ -11,8 +11,8 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=Docking-Matrix-0.5.0-Windows-x64-Setup
-Compression=lzma2/normal
+OutputBaseFilename=Docking-Matrix-0.5.1-Windows-x64-Setup
+Compression=lzma2/fast
 SolidCompression=yes
 LicenseFile={#PayloadDir}\LICENSE
 UninstallDisplayIcon={app}\python\pythonw.exe

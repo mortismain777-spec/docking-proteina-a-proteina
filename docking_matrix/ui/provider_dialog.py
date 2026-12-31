@@ -196,7 +196,7 @@ def show_provider_settings(self):
 
     def save():
         try:
-            if getattr(window, "busy", False):
+            if getattr(window, "busy", None) is True:
                 raise ValueError("Espera a que termine la operación de conexión a Colab.")
             policy = {
                 "provider_order": validate_order(
@@ -259,7 +259,7 @@ def show_provider_settings(self):
     ttk.Button(footer, text="Guardar configuración", command=save).pack(side="right", padx=3)
 
     def close():
-        if not getattr(window, "busy", False):
+        if getattr(window, "busy", None) is not True:
             window.destroy()
 
     window.protocol("WM_DELETE_WINDOW", close)

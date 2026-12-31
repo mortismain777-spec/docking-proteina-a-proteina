@@ -2,7 +2,7 @@
 
 [English](README.md) | **Español**
 
-**Versión 0.5.0 para Windows x64:** usa el instalador desde
+**Versión 0.5.1 para Windows x64:** usa el instalador desde
 [GitHub Releases](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases).
 Incluye Python y el conector oficial de Colab. La opción **Cargar Excel** admite
 `.xlsx` con `identificador` o `secuencia`; admite nombre, grupo, categoría e

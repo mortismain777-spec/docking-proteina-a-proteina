@@ -757,7 +757,7 @@ class App(tk.Tk):
 
     def close_app(self):
         """Impide cerrar durante una tarea activa para no perder un token o resultado."""
-        if self.busy or any(getattr(child, "busy", False) for child in self.winfo_children()):
+        if self.busy or any(getattr(child, "busy", None) is True for child in self.winfo_children()):
             messagebox.showinfo(
                 "Par activo",
                 "Hay una tarea activa. Detén la preparación/predicción o pulsa «Pausar tras el par activo» y espera antes de cerrar para conservar archivos, resultados y tokens.",
