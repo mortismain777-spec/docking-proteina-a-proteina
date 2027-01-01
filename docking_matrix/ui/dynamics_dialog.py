@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from docking_matrix.results.md_analysis import analyze_trajectory
 from docking_matrix.results.md_colab import export_colab
 from docking_matrix.results.md_comparison import compare_replicas
+from docking_matrix.results.md_import import import_colab_results
 from docking_matrix.results.molecular_dynamics import SimulationSettings, export_pose, resume_simulation, simulate
 from docking_matrix.results.pose_comparison import downloaded_poses, protein_chains
 from docking_matrix.results.study_archive import export_study
@@ -144,6 +145,21 @@ def show_dynamics(app, row=None):
 
             launch(work, Path(filename).parent, pausable=False)
 
+    def import_colab():
+        archive = filedialog.askopenfilename(parent=dialog, title="Selecciona el ZIP de resultados de Colab",
+                                              filetypes=[("ZIP", "*.zip")])
+        if not archive:
+            return
+        folder = filedialog.askdirectory(parent=dialog, title="Carpeta donde guardar la simulación importada")
+        if folder:
+            output = Path(folder) / datetime.now().strftime("openmm_colab_%Y%m%d_%H%M%S_%f")
+
+            def work():
+                import_colab_results(archive, output)
+                return "Importación completada. Abre los archivos o selecciona la carpeta simulacion para analizarla."
+
+            launch(work, output, pausable=False)
+
     def progress(message):
         events.put(("progress", message))
 
@@ -196,7 +212,7 @@ def show_dynamics(app, row=None):
         ttk.Button(actions, text=title, command=command)
         for title, command in (
             ("Reanudar simulación…", resume), ("Analizar trayectoria…", analyze),
-            ("Exportar estudio reproducible…", study),
+            ("Exportar estudio reproducible…", study), ("Importar ZIP de Colab…", import_colab),
         )
     ]
     stop_button = ttk.Button(actions, text="Pausar", state="disabled", command=cancel.set)

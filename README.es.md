@@ -2,9 +2,9 @@
 
 [English](README.md) | **Español**
 
-**Versión 0.5.2 para Windows x64:** usa el instalador desde
+**Versión 0.6.0 para Windows x64:** usa el instalador desde
 [GitHub Releases](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases).
-Incluye Python y el conector oficial de Colab. La opción **Cargar Excel** admite
+Incluye Python, DockQ, OpenMM para simulación en CPU y el conector oficial de Colab. La opción **Cargar Excel** admite
 `.xlsx` con `identificador` o `secuencia`; admite nombre, grupo, categoría e
 intervalo. **Aplicar grupo/categoría** guarda la asignación de las filas
 seleccionadas. **Buscar en todas las bases** lista modelos existentes de
@@ -145,8 +145,8 @@ Si tu red usa una CA institucional y aparece `CERTIFICATE_VERIFY_FAILED`, config
 7. El seguimiento automático está activado por defecto: consulta cada 5 minutos, descarga 5 modelos por par y solicita un aviso de Windows al aparecer un score. Puedes ajustar intervalo (1–60 min) y modelos (1–20). «Consultar HDOCK y descargar modelos» solicita una revisión inmediata, sin reenviar trabajos.
 8. En «Resultados y modelos» filtra A/B/C/control, abre la carpeta/modelo y exporta la vista. «Etapa del par» describe progreso; «Detalle de error» explica fallos; «Última consulta» es una fecha. Los contadores distinguen proteínas, pares preparados, pares enviados a HDOCK y resultados listos.
 
-Para evaluar poses con una referencia experimental, ejecuta `python setup_dockq.py`
-desde el mismo entorno de la app. En «Resultados y modelos», selecciona un par
+Si ejecutas desde el código fuente, instala DockQ con `python setup_dockq.py`
+desde el mismo entorno de la app. Para evaluar poses con una referencia experimental, en «Resultados y modelos», selecciona un par
 con modelos descargados y pulsa «Comparar poses con DockQ». Abre un PDB o mmCIF
 y escribe las cadenas de la pose y de la referencia en el mismo orden biológico
 (por ejemplo `A,B` y `A,D` si corresponden a RAP1 y TRF2). DockQ compara los
@@ -169,8 +169,9 @@ la numeración antes de reutilizar esos valores. La procedencia guarda cada par 
   motor, score, DockQ de la pose 1 y mejor DockQ. El informe conserva la referencia
   y las cadenas para identificar si varias filas se evaluaron de la misma manera.
 - **Exportar pose / Dinámica molecular** permite seleccionar una pose por su
-  rango de docking y guardar `complejo.pdb` con su procedencia. Para ejecutar la
-  simulación local en CPU instala las [dependencias opcionales](requirements-md.txt)
+  rango de docking y guardar `complejo.pdb` con su procedencia. El instalador de
+  Windows incluye las dependencias de simulación local en CPU. Si ejecutas desde
+  el código fuente, instala las [dependencias opcionales](requirements-md.txt)
   con `python -m pip install -r requirements-md.txt` en el entorno de la aplicación.
   Puedes elegir pasos, equilibrado, intervalo, réplicas y semilla. La simulación
   guarda un PDB del sistema solvatado, el sistema OpenMM, trayectorias DCD,
@@ -207,7 +208,8 @@ la numeración antes de reutilizar esos valores. La procedencia guarda cada par 
   un entorno compatible. La última celda descarga los resultados en un ZIP.
   Para ensayar la reanudación, configura al menos dos bloques y activa
   `PAUSAR_TRAS_PRIMER_BLOQUE`. Ejecuta otra vez la celda de simulación tras la pausa.
-  Descomprime la descarga para analizar su carpeta `simulacion` desde Docking Matrix.
+  Usa **Importar ZIP de Colab…** en Docking Matrix y selecciona la carpeta
+  importada `simulacion` para analizar las trayectorias.
   También puedes cargar el ZIP desde el panel **Archivos** y activar `LEER_ZIP_DE_SESION`.
   La duración de sesión y el acceso a GPU dependen de la disponibilidad de Colab.
 
@@ -285,7 +287,7 @@ Módulos: `data_fetcher.py` (búsqueda/descarga), `preparation.py` (preparación
 
 ## Consideraciones futuras
 
-Un pipeline local con búsqueda de plantillas y modelado queda como consideración futura. No está implementado ni se prometen resultados idénticos a los del servidor. El modo local actual sigue siendo HDOCKlite global ab initio. Un instalador para Windows también queda en consideración y no forma parte de esta versión del código.
+Un pipeline local con búsqueda de plantillas y modelado queda como consideración futura. El modo local actual usa HDOCKlite global ab initio.
 
 ## Fuentes y límites de integración
 

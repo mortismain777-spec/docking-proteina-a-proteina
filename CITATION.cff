@@ -6,7 +6,7 @@ authors:
   - family-names: "Ahumada"
     given-names: "Andrés"
     email: "mortismain777@gmail.com"
-version: "0.5.2"
+version: "0.6.0"
 url: "https://github.com/mortismain777-spec/docking-proteina-a-proteina"
 repository-code: "https://github.com/mortismain777-spec/docking-proteina-a-proteina"
 license-url: "https://github.com/mortismain777-spec/docking-proteina-a-proteina/blob/main/LICENSE"

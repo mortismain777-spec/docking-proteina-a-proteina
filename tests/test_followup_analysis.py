@@ -9,11 +9,31 @@ import numpy as np
 
 from docking_matrix.results.condition_comparison import condition_record
 from docking_matrix.results.md_analysis import aligned_rmsds
+from docking_matrix.results.md_import import import_colab_results
 from docking_matrix.results.md_colab import export_colab
 from docking_matrix.results.molecular_dynamics import SimulationSettings, contact_map
 
 
 class FollowupAnalysisTests(unittest.TestCase):
+    def test_colab_zip_extracts_the_run_without_using_foreign_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            archive = root / "colab.zip"
+            pose = b"END\n"
+            digest = hashlib.sha256(pose).hexdigest()
+            prepared = {name: digest for name in ("sistema.pdb", "sistema.xml", "posiciones_nm.npy")}
+            with ZipFile(archive, "w") as package:
+                for name in (*prepared, "entrada.pdb", "contactos.csv"):
+                    package.writestr(f"simulacion/{name}", pose)
+                package.writestr("simulacion/replica_1_fotogramas/0.npz", b"sample")
+                package.writestr("simulacion/configuracion.json", json.dumps({
+                    "schema": 2, "progress": [{"production": 0}], "pose_sha256": digest,
+                    "prepared": prepared, "settings": {"interval": 2},
+                }))
+                package.writestr("../ruta_ajena.txt", "archivo ajeno a la simulación")
+            run = import_colab_results(archive, root / "importacion")
+            self.assertEqual((run / "entrada.pdb").read_bytes(), pose)
+            self.assertFalse((root / "ruta_ajena.txt").exists())
     def test_aligned_rmsd_keeps_ligand_displacement_after_receptor_fit(self):
         receptor = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=float)
         ligand = np.array([[1, 1, 1], [2, 1, 1]], dtype=float)

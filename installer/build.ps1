@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)][string]$PythonRuntime,
     [Parameter(Mandatory)][string]$Iscc,
     [Parameter(Mandatory)][string]$OutputDir,
-    [Parameter(Mandatory)][string]$SupplementalNotices
+    [Parameter(Mandatory)][string]$SupplementalNotices,
+    [Parameter(Mandatory)][string]$DockQDirectory
 )
 $ErrorActionPreference = "Stop"
 $project = Split-Path -Parent $PSScriptRoot
@@ -18,9 +19,16 @@ $files = @(
 foreach ($relative in ($files + @("docs", "examples", "docking_matrix"))) {
     Copy-Item -LiteralPath (Join-Path $project $relative) -Destination $payload -Recurse
 }
+$dockq = Join-Path $payload 'tools\dockq'
+New-Item -ItemType Directory -Path $dockq | Out-Null
+foreach ($name in @('DockQ.py', 'parsers.py', 'constants.py', 'operations_nocy.py', 'LICENSE')) {
+    Copy-Item -LiteralPath (Join-Path $DockQDirectory $name) -Destination $dockq
+}
 $python = Join-Path $payload "python\python.exe"
-& $python -B -c "import tkinter, gemmi, pandas, openpyxl, colab_mcp; from win32ctypes.pywin32 import win32cred"
+& $python -B -c "import tkinter, gemmi, pandas, openpyxl, colab_mcp, openmm, pdbfixer, matplotlib, filelock; from win32ctypes.pywin32 import win32cred"
 if ($LASTEXITCODE) { throw "El runtime de distribución no contiene las dependencias." }
+& $python -B (Join-Path $dockq 'DockQ.py') --help | Out-Null
+if ($LASTEXITCODE) { throw "El runtime de distribución no puede ejecutar DockQ." }
 Push-Location -LiteralPath $payload
 try {
     $version = & $python -B -c "from docking_matrix.structures.structure_cache import APP_VERSION; print(APP_VERSION)"
@@ -32,6 +40,7 @@ Copy-Item -LiteralPath $SupplementalNotices -Destination $notices -Recurse
 if (!(Test-Path -LiteralPath (Join-Path $notices 'RUNTIME.md') -PathType Leaf)) { throw "Falta el índice de licencias nativas." }
 Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $Iscc) 'license.txt') -Destination (Join-Path $notices 'runtime\Inno-Setup-LICENSE.txt')
 Copy-Item -LiteralPath (Join-Path $payload 'python\LICENSE.txt') -Destination (Join-Path $notices 'runtime\CPython-LICENSE.txt')
+Copy-Item -LiteralPath (Join-Path $dockq 'LICENSE') -Destination (Join-Path $notices 'runtime\DockQ-LICENSE.txt')
 & $python -IB (Join-Path $PSScriptRoot 'collect_notices.py') $notices
 if ($LASTEXITCODE) { throw "El inventario de avisos está incompleto." }
 

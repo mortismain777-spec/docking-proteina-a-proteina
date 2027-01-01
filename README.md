@@ -2,9 +2,9 @@
 
 **English** | [Español](README.es.md)
 
-**Version 0.5.2 for Windows x64:** get the installer from
+**Version 0.6.0 for Windows x64:** get the installer from
 [GitHub Releases](https://github.com/mortismain777-spec/docking-proteina-a-proteina/releases).
-It includes Python and the official Google Colab connector. **Cargar Excel**
+It includes Python, DockQ, OpenMM for CPU simulation and the official Google Colab connector. **Cargar Excel**
 imports `.xlsx` inputs by accession or sequence. Use **Aplicar grupo/categoría**
 to save each row's role and category. **Buscar en todas las bases** lists
 existing AlphaFold DB, PDB and applicable SWISS-MODEL candidates. The public
@@ -57,8 +57,8 @@ This project is source-available with commercial-use restrictions, rather than O
 | External components | [Notices](THIRD_PARTY_NOTICES.en.md) | [Avisos](THIRD_PARTY_NOTICES.md) |
 | Publication references | [How to cite the tools and data](THIRD_PARTY_NOTICES.en.md#references-for-publications) | [Referencias para publicaciones](THIRD_PARTY_NOTICES.md#referencias-para-publicaciones) |
 
-To compare docking poses with an experimental PDB or mmCIF, run `python setup_dockq.py`
-from the app environment. Select a pair with downloaded models in **Resultados y modelos**
+When running from source, install DockQ with `python setup_dockq.py`
+from the app environment. To compare docking poses with an experimental PDB or mmCIF, select a pair with downloaded models in **Resultados y modelos**
 and click **Comparar poses con DockQ**. Enter chains from the pose and the reference in
 corresponding order. The tool saves per-pose DockQ, native-contact fraction, iRMSD and LRMSD
 as CSV and Excel with chain mapping and provenance in the models folder.
@@ -72,8 +72,9 @@ and exports provider, residue range, docking engine, score, and optional DockQ r
 The table records the reference structure and chain selection for each DockQ report.
 
 **Exportar pose / Dinámica molecular** exports the selected complex PDB and provenance.
-To run optional CPU molecular dynamics, install [the additional dependencies](requirements-md.txt)
-with `python -m pip install -r requirements-md.txt` in the app environment. The simulation
+The Windows installer includes the CPU dynamics dependencies. When running from source, install
+[the additional dependencies](requirements-md.txt) with `python -m pip install -r requirements-md.txt`
+in the app environment. The simulation
 saves the solvated system, DCD trajectories, a configuration record, interchain Cα
 contacts within 8 Å and a plot for each set of replicas. Contact fractions use each
 replica's initial production frame as the reference. Short runs can test the workflow
@@ -101,7 +102,8 @@ and describe the pose over the simulated interval.
   and authorize Drive to keep checkpoints across sessions. Keep the same input ZIP
   to reopen the run in a compatible runtime. The final cell downloads the results.
   Set `PAUSAR_TRAS_PRIMER_BLOQUE` with at least two blocks to test pausing, then
-  rerun the simulation cell. Extract the ZIP to analyze its `simulacion` folder.
+  rerun the simulation cell. Use **Importar ZIP de Colab…** in Docking Matrix
+  and select the imported `simulacion` folder to analyze the trajectories.
   If needed, upload the ZIP from the **Files** sidebar and set `LEER_ZIP_DE_SESION`.
   Session duration and GPU access depend on Colab availability.
 
