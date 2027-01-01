@@ -7,10 +7,12 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
+from docking_matrix.results.md_analysis import analyze_trajectory
 from docking_matrix.results.md_colab import export_colab
 from docking_matrix.results.md_comparison import compare_replicas
 from docking_matrix.results.molecular_dynamics import SimulationSettings, export_pose, resume_simulation, simulate
-from docking_matrix.results.pose_comparison import downloaded_poses
+from docking_matrix.results.pose_comparison import downloaded_poses, protein_chains
+from docking_matrix.results.study_archive import export_study
 
 
 def show_dynamics(app, row=None):
@@ -86,13 +88,69 @@ def show_dynamics(app, row=None):
 
             launch(work, Path(folder), pausable=True)
 
+    def analyze():
+        folder = filedialog.askdirectory(parent=dialog, title="Carpeta simulacion con configuracion.json")
+        if not folder:
+            return
+        run = Path(folder)
+        system = run / "sistema.pdb"
+        if not system.is_file():
+            messagebox.showerror("Analizar trayectoria", "La carpeta debe contener sistema.pdb.", parent=dialog)
+            return
+        try:
+            chains = ", ".join(protein_chains(system))
+        except ValueError as exc:
+            messagebox.showerror("Analizar trayectoria", str(exc), parent=dialog)
+            return
+        receptor = simpledialog.askstring(
+            "Cadena receptora", f"Indica la cadena que se alinea. Cadenas disponibles: {chains}.",
+            parent=dialog,
+        )
+        if receptor and receptor.strip():
+            output = run / datetime.now().strftime("analisis_trayectoria_%Y%m%d_%H%M%S_%f")
+
+            def work():
+                analyze_trajectory(run, receptor.strip(), output)
+                return "RMSD y contactos por residuo guardados."
+
+            launch(work, output, pausable=False)
+
+    def study():
+        folder = filedialog.askdirectory(parent=dialog, title="Carpeta de simulación para exportar")
+        if not folder:
+            return
+        run = Path(folder)
+        analysis = next(iter(sorted(run.glob("analisis_trayectoria_*/analisis.json"), reverse=True)), None)
+        dockq = None
+        if messagebox.askyesno("Añadir DockQ", "¿Quieres incluir un informe DockQ de esta pose?", parent=dialog):
+            dockq = filedialog.askopenfilename(parent=dialog, title="Selecciona la procedencia del informe DockQ",
+                                               filetypes=[("Procedencia", "procedencia.json")])
+            if not dockq:
+                return
+        trajectories = messagebox.askyesno(
+            "Trayectorias", "¿Quieres incluir las trayectorias y los fotogramas? Pueden ocupar mucho espacio.",
+            parent=dialog,
+        )
+        filename = filedialog.asksaveasfilename(
+            parent=dialog, title="Guardar ZIP reproducible", defaultextension=".zip",
+            initialfile=datetime.now().strftime("estudio_%Y%m%d_%H%M%S.zip"), filetypes=[("ZIP", "*.zip")],
+            confirmoverwrite=False,
+        )
+        if filename:
+            def work():
+                export_study(run, filename, analysis=analysis.parent if analysis else None,
+                             dockq=dockq, trajectories=trajectories)
+                return f"ZIP reproducible guardado como {Path(filename).name}."
+
+            launch(work, Path(filename).parent, pausable=False)
+
     def progress(message):
         events.put(("progress", message))
 
     def launch(work, output, *, pausable):
         dialog.busy = True
         cancel.clear()
-        for button in (*pose_buttons, resume_button, folder_button):
+        for button in (*pose_buttons, *report_buttons, folder_button):
             button.config(state="disabled")
         stop_button.config(state="normal" if pausable else "disabled")
         status.set("Preparando archivos…")
@@ -114,7 +172,8 @@ def show_dynamics(app, row=None):
                         dialog.busy = False
                         for button in pose_buttons:
                             button.config(state="normal" if poses else "disabled")
-                        resume_button.config(state="normal")
+                        for button in report_buttons:
+                            button.config(state="normal")
                         stop_button.config(state="disabled")
                         if output.exists():
                             folder_button.config(state="normal", command=lambda: app.open_folder(output))
@@ -133,10 +192,16 @@ def show_dynamics(app, row=None):
             ("Exportar para Google Colab", lambda: start("colab")),
         )
     ]
-    resume_button = ttk.Button(actions, text="Reanudar simulación…", command=resume)
+    report_buttons = [
+        ttk.Button(actions, text=title, command=command)
+        for title, command in (
+            ("Reanudar simulación…", resume), ("Analizar trayectoria…", analyze),
+            ("Exportar estudio reproducible…", study),
+        )
+    ]
     stop_button = ttk.Button(actions, text="Pausar", state="disabled", command=cancel.set)
     folder_button = ttk.Button(actions, text="Abrir archivos", state="disabled")
-    for index, button in enumerate((*pose_buttons, resume_button, stop_button, folder_button)):
+    for index, button in enumerate((*pose_buttons, *report_buttons, stop_button, folder_button)):
         button.grid(row=index // 3, column=index % 3, sticky="w", padx=2, pady=2)
     dialog.protocol("WM_DELETE_WINDOW", lambda: dialog.destroy() if not dialog.busy else None)
 

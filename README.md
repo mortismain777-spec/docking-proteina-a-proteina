@@ -86,13 +86,30 @@ and describe the pose over the simulated interval.
 - **Comparar réplicas de OpenMM** accepts two or more local or downloaded
   simulation folders. It exports means and sample standard deviations for
   completed replicas at common production steps, plus a plot, raw data and provenance.
+- **Analizar trayectoria…** opens an OpenMM `simulacion` folder and asks for the
+  receptor chain ID (RAP1 is `A` in the example). It aligns receptor Cα atoms
+  to the first production frame of each replica, measures ligand RMSD and
+  exports per-residue and residue-pair contact occupancies for an 8 Å Cα cutoff.
+- **Exportar estudio reproducible…** bundles the input PDB, simulation system,
+  settings, seed, reports and SHA-256 file inventory into one ZIP. It can include
+  the saved analysis, the matching DockQ report with reference and poses, and
+  the trajectories and frames. Keep the original simulation folder for resuming.
 - **Exportar para Google Colab** creates a notebook and an input ZIP. Upload the
   notebook to [Google Colab](https://colab.research.google.com/), run the cells
   in order and upload the ZIP when prompted. The default is CPU. To use CUDA,
   select a GPU runtime and set `USAR_GPU = True`. Set `GUARDAR_EN_DRIVE = True`
   and authorize Drive to keep checkpoints across sessions. Keep the same input ZIP
   to reopen the run in a compatible runtime. The final cell downloads the results.
+  Set `PAUSAR_TRAS_PRIMER_BLOQUE` with at least two blocks to test pausing, then
+  rerun the simulation cell. Extract the ZIP to analyze its `simulacion` folder.
+  If needed, upload the ZIP from the **Files** sidebar and set `LEER_ZIP_DE_SESION`.
   Session duration and GPU access depend on Colab availability.
+
+Experimental reference cases for checking the workflow include
+[1BRS](https://www.rcsb.org/structure/1BRS) (barnase–barstar, chains A and D) and
+[1AVX](https://www.rcsb.org/structure/1AVX) (trypsin–soybean inhibitor, chains A and B).
+Compare the native geometry, a pose with artificially separated chains, and the
+redocked poses. Report the first-ranked and best DockQ values separately.
 
 The current version also supports **local HDOCKlite computation on Linux/WSL**, traceable structure preparation, model downloads, PyMOL/ChimeraX viewing, background monitoring and desktop notifications. Local and server results remain separate. Version 0.4.0 adds **⚙ Configuración** to order and enable free structure sources: AlphaFold DB, PDB/PDBe, SWISS-MODEL Repository and ESMFold. Existing batches retain their structures and tokens.
 

@@ -31,6 +31,8 @@ def export_colab(pose, settings, openmm_version="8.6.1"):
 USAR_GPU = False             # Activa GPU en Colab antes de cambiar a True.
 GUARDAR_EN_DRIVE = False     # True conserva los checkpoints si se desconecta la sesión.
 INSTALAR_PAQUETES = True
+PAUSAR_TRAS_PRIMER_BLOQUE = False  # Prueba el checkpoint. Vuelve a ejecutar la celda de simulación para continuar.
+LEER_ZIP_DE_SESION = False   # Activa si subes el ZIP desde el panel Archivos de Colab.
 '''
     requirements = (PROJECT_ROOT / "requirements-md.txt").read_text(encoding="utf-8").splitlines()
     extras = [entry for entry in requirements if entry and not entry.startswith("openmm")]
@@ -43,7 +45,15 @@ if INSTALAR_PAQUETES:
 from google.colab import files
 from zipfile import ZipFile
 
-uploaded = files.upload()
+if LEER_ZIP_DE_SESION:
+    source_zip = Path("/content/entrada_openmm_colab.zip")
+    if not source_zip.is_file():
+        raise ValueError("Sube entrada_openmm_colab.zip al almacenamiento de sesión desde el panel Archivos.")
+    if source_zip.stat().st_size > 20_000_000:
+        raise ValueError("El ZIP supera el tamaño esperado para una entrada.")
+    uploaded = {source_zip.name: source_zip.read_bytes()}
+else:
+    uploaded = files.upload()
 if len(uploaded) != 1:
     raise ValueError("Sube solamente el ZIP de entradas de Docking Matrix.")
 with ZipFile(io.BytesIO(next(iter(uploaded.values())))) as package:
@@ -70,14 +80,42 @@ pose_file.write_bytes(pose_bytes)
 run_directory = workspace / "simulacion"
 settings = SimulationSettings(**request["settings"])
 '''
-    run = '''platform = "CUDA" if USAR_GPU else "CPU"
-if (run_directory / "configuracion.json").exists():
-    saved = json.loads((run_directory / "configuracion.json").read_text(encoding="utf-8"))
+    run = '''import openmm
+import platform as runtime_platform
+from threading import Event
+
+platform = "CUDA" if USAR_GPU else "CPU"
+try:
+    openmm.Platform.getPlatformByName(platform)
+except Exception as exc:
+    raise RuntimeError(f"OpenMM no puede usar {platform}. Revisa el acelerador y la instalación.") from exc
+environment = {"platform": platform, "OpenMM": openmm.version.full_version, "python": runtime_platform.python_version()}
+if USAR_GPU:
+    environment["gpu"] = subprocess.check_output(
+        ["nvidia-smi", "--query-gpu=name,compute_cap", "--format=csv,noheader"], text=True
+    ).strip()
+print(environment, flush=True)
+with (workspace / "entorno_colab.jsonl").open("a", encoding="utf-8") as log:
+    log.write(json.dumps(environment) + "\\n")
+
+manifest_file = run_directory / "configuracion.json"
+if manifest_file.exists():
+    saved = json.loads(manifest_file.read_text(encoding="utf-8"))
     if saved["pose_sha256"] != request["sha256"] or saved["settings"] != request["settings"] or saved["platform"] != platform:
         raise ValueError("El PDB, los ajustes o el modo CPU/GPU difieren de la ejecución guardada.")
     resume_simulation(run_directory, progress=print)
 else:
-    simulate(pose_file, run_directory, settings, progress=print, platform=platform)
+    pause = Event()
+
+    def progress(message):
+        print(message, flush=True)
+        if PAUSAR_TRAS_PRIMER_BLOQUE and " · paso " in message:
+            pause.set()
+
+    try:
+        simulate(pose_file, run_directory, settings, progress=progress, stop=pause, platform=platform)
+    except InterruptedError as exc:
+        print(exc)
 '''
     download = '''# Se puede descargar también después de interrumpir la celda de simulación.
 if not (run_directory / "configuracion.json").exists():
@@ -95,6 +133,9 @@ files.download(result)
             "Para CUDA, selecciona un entorno con GPU antes de activar `USAR_GPU`. "
             "Colab asigna recursos según disponibilidad. Si eliges Drive, conserva el ZIP original y "
             "vuelve a subirlo para abrir el mismo punto de control. OpenMM exige una versión y hardware compatibles. "
+            "Si falla el selector de la celda, usa el panel Archivos para cargar el ZIP al almacenamiento de "
+            "sesión y activa LEER_ZIP_DE_SESION. Para probar la pausa, activa PAUSAR_TRAS_PRIMER_BLOQUE "
+            "y elige al menos dos bloques en la app. "
             "Interrumpe la celda de simulación para pausar y ejecuta la última celda para descargar el informe y las trayectorias."
         ), code(options), code(install), code(engine), code(upload), code(run), code(download)],
     }

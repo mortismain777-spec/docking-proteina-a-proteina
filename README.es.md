@@ -188,6 +188,16 @@ la numeración antes de reutilizar esos valores. La procedencia guarda cada par 
   descargada de Colab. Usa las réplicas terminadas y los pasos de producción
   compartidos para calcular la media y la desviación estándar. Guarda CSV, Excel,
   un gráfico, mediciones individuales y procedencia.
+- **Analizar trayectoria…** abre una carpeta `simulacion` de OpenMM y pide el ID
+  de la cadena receptora. Para TRF2–RAP1 en la prueba, usa `A` para RAP1.
+  Alinea los Cα del receptor de cada fotograma al inicio de su propia réplica,
+  mide el RMSD del ligando y exporta contactos por residuo y por par de residuos.
+  Las fracciones describen los fotogramas muestreados. Los contactos emplean
+  un corte intercadena Cα de 8 Å.
+- **Exportar estudio reproducible…** guarda el PDB de entrada, sistema, ajustes,
+  semilla, tablas y huellas SHA-256 en un ZIP. Puede incluir el análisis guardado,
+  el informe DockQ de la misma pose (con su referencia y modelos) y, como opción,
+  las trayectorias y fotogramas. Conserva la carpeta original para reanudar OpenMM.
 - **Exportar para Google Colab** genera un cuaderno `.ipynb` y
   `entrada_openmm_colab.zip`. Abre el cuaderno en [Google Colab](https://colab.research.google.com/),
   ejecuta sus celdas en orden y sube el ZIP cuando lo solicite. Por defecto utiliza
@@ -195,7 +205,20 @@ la numeración antes de reutilizar esos valores. La procedencia guarda cada par 
   Si quieres conservar puntos de control entre sesiones, activa `GUARDAR_EN_DRIVE`
   y autoriza el acceso. Conserva el mismo ZIP para volver a abrir la ejecución en
   un entorno compatible. La última celda descarga los resultados en un ZIP.
+  Para ensayar la reanudación, configura al menos dos bloques y activa
+  `PAUSAR_TRAS_PRIMER_BLOQUE`. Ejecuta otra vez la celda de simulación tras la pausa.
+  Descomprime la descarga para analizar su carpeta `simulacion` desde Docking Matrix.
+  También puedes cargar el ZIP desde el panel **Archivos** y activar `LEER_ZIP_DE_SESION`.
   La duración de sesión y el acceso a GPU dependen de la disponibilidad de Colab.
+
+Para verificar el flujo de DockQ con referencias experimentales, puedes usar
+[1BRS](https://www.rcsb.org/structure/1BRS) (barnasa–barstar, cadenas A y D) y
+[1AVX](https://www.rcsb.org/structure/1AVX) (tripsina–inhibidor de soja, cadenas A y B).
+Compara primero las coordenadas experimentales con ellas mismas, luego una
+pose con las cadenas separadas y después las poses obtenidas al redockear.
+Registrar por separado DockQ de la pose 1 y el mejor DockQ del conjunto permite
+distinguir la calidad del ordenamiento del motor de si alguna pose recuperó la interfaz.
+La separación artificial verifica la métrica en un caso de geometría incorrecta.
 
 ## Seguimiento y modelos
 

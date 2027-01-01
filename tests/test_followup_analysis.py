@@ -8,11 +8,23 @@ from zipfile import ZipFile
 import numpy as np
 
 from docking_matrix.results.condition_comparison import condition_record
+from docking_matrix.results.md_analysis import aligned_rmsds
 from docking_matrix.results.md_colab import export_colab
 from docking_matrix.results.molecular_dynamics import SimulationSettings, contact_map
 
 
 class FollowupAnalysisTests(unittest.TestCase):
+    def test_aligned_rmsd_keeps_ligand_displacement_after_receptor_fit(self):
+        receptor = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=float)
+        ligand = np.array([[1, 1, 1], [2, 1, 1]], dtype=float)
+        rotation = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
+        offset = np.array([5, 2, 3])
+        rec_rmsd, lig_rmsd = aligned_rmsds(receptor @ rotation + offset,
+                                          ligand @ rotation + offset + [0, 0, 0.2],
+                                          receptor, ligand)
+        self.assertAlmostEqual(rec_rmsd, 0)
+        self.assertAlmostEqual(lig_rmsd, 2)
+
     def test_contacts_respect_periodic_box_and_distance_threshold(self):
         coordinates = np.array([[0.1, 0, 0], [2.0, 0, 0], [3.8, 0, 0], [0.95, 0, 0]])
         observed = contact_map(coordinates, np.eye(3) * 4, [0, 1], [2, 3])

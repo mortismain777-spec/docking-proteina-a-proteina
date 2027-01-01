@@ -3,18 +3,23 @@
 import csv
 from dataclasses import asdict, dataclass
 import hashlib
+from importlib import metadata
 import json
 import os
 from pathlib import Path
 import random
 import shutil
+import sys
 
 import numpy as np
 
 
 PROTOCOL = {"forcefield": ["amber14-all.xml", "amber14/tip3p.xml"], "temperature_K": 300,
             "timestep_fs": 2, "ionic_strength_M": 0.15, "contact_cutoff_A": 8,
-            "ensemble": "NVT", "reference_contacts": "inicio de producción de cada réplica"}
+            "ensemble": "NVT", "reference_contacts": "inicio de producción de cada réplica",
+            "solvent": {"model": "tip3p", "padding_nm": 1.2, "box": "cube", "pH": 7.0},
+            "system": {"nonbonded": "PME", "cutoff_nm": 1.0, "constraints": "HBonds"},
+            "integrator": {"name": "LangevinMiddleIntegrator", "friction_per_ps": 1}}
 COLUMNS = ("Replica", "Paso", "Tiempo_ps", "Contactos_CA", "Fraccion_contactos_iniciales", "Energia_kJ_mol")
 
 
@@ -88,17 +93,19 @@ def _prepare(output, settings, manifest, mm, app, unit, PDBFixer):
     random_state = random.getstate()
     try:
         random.seed(settings.seed)
-        fixer.addMissingHydrogens(7.0)
+        solvent = PROTOCOL["solvent"]
+        fixer.addMissingHydrogens(solvent["pH"])
         modeller = app.Modeller(fixer.topology, fixer.positions)
-        modeller.addSolvent(forcefield, model="tip3p", padding=1.2 * unit.nanometer,
-                            ionicStrength=0.15 * unit.molar, boxShape="cube")
+        modeller.addSolvent(forcefield, model=solvent["model"], padding=solvent["padding_nm"] * unit.nanometer,
+                            ionicStrength=PROTOCOL["ionic_strength_M"] * unit.molar, boxShape=solvent["box"])
     finally:
         random.setstate(random_state)
     with (output / "sistema.pdb").open("w", encoding="ascii") as stream:
         app.PDBFile.writeFile(modeller.topology, modeller.positions, stream, keepIds=True)
     np.save(output / "posiciones_nm.npy", modeller.positions.value_in_unit(unit.nanometer))
     system = forcefield.createSystem(modeller.topology, nonbondedMethod=app.PME,
-                                     nonbondedCutoff=1.0 * unit.nanometer, constraints=app.HBonds)
+                                     nonbondedCutoff=PROTOCOL["system"]["cutoff_nm"] * unit.nanometer,
+                                     constraints=app.HBonds)
     _write(output / "sistema.xml", mm.XmlSerializer.serialize(system).encode("utf-8"))
     manifest["prepared"] = {name: _sha(output / name) for name in
                             ("sistema.pdb", "sistema.xml", "posiciones_nm.npy")}
@@ -198,6 +205,11 @@ def simulate(pose, output, settings, progress=lambda _message: None, stop=None, 
                 **PROTOCOL, "schema": 2, "state": "preparing", "pose": str(source),
                 "pose_sha256": _sha(output / "entrada.pdb"), "settings": asdict(settings),
                 "OpenMM": mm.version.full_version, "platform": platform, "replicas_completed": 0,
+                "environment": {"python": ".".join(map(str, sys.version_info[:3])),
+                                "packages": {name: metadata.version(name) for name in
+                                             ("openmm", "pdbfixer", "numpy", "matplotlib", "filelock")}},
+                "replica_seeds": [{"dynamics": settings.seed + 2 * i, "velocities": settings.seed + 2 * i + 1}
+                                  for i in range(settings.replicas)],
                 "progress": [{"equilibration": 0, "production": None, "slot": None}
                              for _ in range(settings.replicas)],
             }
@@ -227,7 +239,10 @@ def simulate(pose, output, settings, progress=lambda _message: None, stop=None, 
                 frames = output / f"replica_{replica}_fotogramas"
                 frames.mkdir(exist_ok=True)
                 seed = settings.seed + 2 * (replica - 1)
-                integrator = mm.LangevinMiddleIntegrator(300 * unit.kelvin, 1 / unit.picosecond, 2 * unit.femtoseconds)
+                temperature = PROTOCOL["temperature_K"] * unit.kelvin
+                integrator = mm.LangevinMiddleIntegrator(temperature,
+                    PROTOCOL["integrator"]["friction_per_ps"] / unit.picosecond,
+                    PROTOCOL["timestep_fs"] * unit.femtoseconds)
                 integrator.setRandomNumberSeed(seed)
                 properties = {"Threads": "2"} if platform == "CPU" else {}
                 sim = app.Simulation(topology, system, integrator, device, properties)
@@ -244,7 +259,7 @@ def simulate(pose, output, settings, progress=lambda _message: None, stop=None, 
                     progress(f"Réplica {replica}/{settings.replicas}: minimización y equilibrado…")
                     sim.context.setPositions(initial)
                     sim.minimizeEnergy(maxIterations=settings.minimization_iterations)
-                    sim.context.setVelocitiesToTemperature(300 * unit.kelvin, seed + 1)
+                    sim.context.setVelocitiesToTemperature(temperature, seed + 1)
                     commit()
                 else:
                     progress(f"Reanudando réplica {replica} en el paso {step_state['production'] or 0} de producción…")
