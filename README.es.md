@@ -155,6 +155,26 @@ par mutante, la comparación con la referencia silvestre indica similitud de la
 pose. El informe `dockq.csv`, `dockq.xlsx` y su procedencia quedan en la carpeta
 de modelos, con el rango original, DockQ, fracción de contactos nativos, iRMSD y LRMSD.
 
+## Comparar condiciones y preparar dinámica molecular
+
+- **Comparar condiciones** mantiene una tabla mientras abres distintos lotes.
+  Selecciona un par en **Resultados y modelos** y pulsa **Añadir par seleccionado**
+  en la ventana de comparación. Dale un nombre y, si ya lo calculaste, selecciona
+  el `dockq.csv` de ese mismo par. Exporta CSV y Excel con intervalos, fuentes,
+  motor, score, DockQ de la pose 1 y mejor DockQ. El informe conserva la referencia
+  y las cadenas para identificar si varias filas se evaluaron de la misma manera.
+- **Exportar pose / Dinámica molecular** permite seleccionar una pose por su
+  rango de docking y guardar `complejo.pdb` con su procedencia. Para ejecutar la
+  simulación local en CPU instala las [dependencias opcionales](requirements-md.txt)
+  con `python -m pip install -r requirements-md.txt` en el entorno de la aplicación.
+  Puedes elegir pasos, equilibrado, intervalo, réplicas y semilla. La simulación
+  guarda un PDB del sistema solvatado, el sistema OpenMM, trayectorias DCD,
+  `contactos.csv`, `contactos.png` y la configuración de ejecución. Los contactos
+  se definen por distancia Cα entre cadenas, con un corte de 8 Å. La fracción
+  de contactos iniciales se mide frente al comienzo de producción de cada réplica.
+  Una simulación corta permite probar el flujo y observar la pose en esa ventana
+  de tiempo. Para inferir afinidad o cinética hace falta otro protocolo y validación.
+
 ## Seguimiento y modelos
 
 El monitor es un proceso local independiente. Se inicia después del envío si la opción automática está marcada; para lotes ya enviados utiliza «Activar seguimiento en segundo plano». Continúa si cierras la ventana, mientras Windows permanezca encendido, conectado y sin suspender. No puede notificar con el equipo apagado y no se instala como servicio ni tarea al inicio de Windows. Tras reiniciar, abre el lote y reactiva el seguimiento. Se detiene al completar los modelos de los pares aceptados, al pausarlo o tras 48 horas.

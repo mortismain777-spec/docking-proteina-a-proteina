@@ -63,6 +63,18 @@ and click **Comparar poses con DockQ**. Enter chains from the pose and the refer
 corresponding order. The tool saves per-pose DockQ, native-contact fraction, iRMSD and LRMSD
 as CSV and Excel with chain mapping and provenance in the models folder.
 
+**Comparar condiciones** collects selected pairs from different batches in one table
+and exports provider, residue range, docking engine, score, and optional DockQ results.
+The table records the reference structure and chain selection for each DockQ report.
+
+**Exportar pose / Dinámica molecular** exports the selected complex PDB and provenance.
+To run optional CPU molecular dynamics, install [the additional dependencies](requirements-md.txt)
+with `python -m pip install -r requirements-md.txt` in the app environment. The simulation
+saves the solvated system, DCD trajectories, a configuration record, interchain Cα
+contacts within 8 Å and a plot for each set of replicas. Contact fractions use each
+replica's initial production frame as the reference. Short runs can test the workflow
+and describe the pose over the simulated interval.
+
 The current version also supports **local HDOCKlite computation on Linux/WSL**, traceable structure preparation, model downloads, PyMOL/ChimeraX viewing, background monitoring and desktop notifications. Local and server results remain separate. Version 0.4.0 adds **⚙ Configuración** to order and enable free structure sources: AlphaFold DB, PDB/PDBe, SWISS-MODEL Repository and ESMFold. Existing batches retain their structures and tokens.
 
 ## 1. Install the application

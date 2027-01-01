@@ -20,6 +20,7 @@ Para Windows, el inventario de versiones y avisos de los paquetes realmente incl
 | Biohub ESMFold2 | Predicción remota opcional con la cuenta del usuario | [Documentación de la API](https://docs.biohub.ai/api/protein/models/fold) y [ficha de ESMFold2.1-Fast](https://huggingface.co/biohub/ESMFold2.1-Fast). ESMFold v1 figura en lotes históricos. |
 | PyMOL y ChimeraX | Visores externos seleccionados por el usuario | No se distribuyen ni relicencian en este proyecto. |
 | DockQ 2.1.3 | Comparación opcional de poses experimentales. La instalación separada conserva el archivo LICENSE original | [Proyecto original y licencia MIT](https://github.com/wallnerlab/DockQ). Si se usa, cita [DockQ v2](https://doi.org/10.1093/bioinformatics/btae586). |
+| OpenMM, PDBFixer y Matplotlib | Dependencias opcionales para preparar, simular y visualizar contactos durante la dinámica | [OpenMM](https://github.com/openmm/openmm), [PDBFixer](https://github.com/openmm/pdbfixer), [Matplotlib](https://github.com/matplotlib/matplotlib). |
 
 Los lotes, estructuras descargadas, modelos, configuraciones personales y resultados no forman parte del código distribuido. Una autorización empresarial de Andrés Ahumada cubre sólo los derechos que pueda conceder sobre Docking Matrix; puede ser necesario obtener permisos adicionales de los proveedores externos.
 

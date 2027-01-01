@@ -768,6 +768,24 @@ class App(tk.Tk):
 
         self.guarded(lambda: show_pose_comparison(self, row["Carpeta_Modelos"]))
 
+    def compare_conditions(self):
+        from docking_matrix.ui.condition_dialog import ConditionDialog
+
+        existing = getattr(self, "condition_window", None)
+        if existing is not None and existing.winfo_exists():
+            existing.lift()
+            return
+        self.condition_window = ConditionDialog(self)
+
+    def open_dynamics(self):
+        if not self.require_batch():
+            return
+        row = self.selected_row()
+        if row is not None:
+            from docking_matrix.ui.dynamics_dialog import show_dynamics
+
+            self.guarded(lambda: show_dynamics(self, row))
+
     def close_app(self):
         """Impide cerrar durante una tarea activa para no perder un token o resultado."""
         if self.busy or any(getattr(child, "busy", None) is True for child in self.winfo_children()):
