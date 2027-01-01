@@ -43,18 +43,25 @@ def sequence(residues):
     return "".join(gemmi.find_tabulated_residue(r.name).one_letter_code.upper() for r in residues)
 
 
-def correspondences(native, predicted, chain_label):
+def correspondences(native, predicted, chain_label, offset=None):
     # El alineamiento conserva sustituciones y separa los huecos de las posiciones homólogas.
     a, b = sequence(native), sequence(predicted)
-    aligner = PairwiseAligner(match_score=5, mismatch_score=-1, open_gap_score=-5,
-                             extend_gap_score=-0.5)
-    alternatives = iter(aligner.align(a, b))
-    alignment = next(alternatives)
-    alternate = next(alternatives, None)
-    if alternate is not None and alignment.aligned.tolist() != alternate.aligned.tolist():
-        raise ValueError(f"Correspondencia ambigua de residuos en {chain_label}.")
-    pairs = [(i, j) for (start_a, end_a), (start_b, end_b) in zip(*alignment.aligned)
-             for i, j in zip(range(start_a, end_a), range(start_b, end_b))]
+    if offset is None:
+        aligner = PairwiseAligner(match_score=5, mismatch_score=-1, open_gap_score=-5,
+                                 extend_gap_score=-0.5)
+        alternatives = iter(aligner.align(a, b))
+        alignment = next(alternatives)
+        alternate = next(alternatives, None)
+        if alternate is not None and alignment.aligned.tolist() != alternate.aligned.tolist():
+            raise ValueError(f"Correspondencia ambigua en {chain_label}. Indica el desfase de numeración verificado.")
+        pairs = [(i, j) for (start_a, end_a), (start_b, end_b) in zip(*alignment.aligned)
+                 for i, j in zip(range(start_a, end_a), range(start_b, end_b))]
+    else:
+        reference_keys = [(res.seqid.num + offset, res.seqid.icode) for res in native]
+        lookup = {(res.seqid.num, res.seqid.icode): j for j, res in enumerate(predicted)}
+        if len(lookup) != len(predicted) or len(set(reference_keys)) != len(native):
+            raise ValueError(f"Hay números de residuo duplicados en {chain_label}.")
+        pairs = [(i, lookup[key]) for i, key in enumerate(reference_keys) if key in lookup]
     matches = sum(a[i] == b[j] for i, j in pairs)
     coverage = len(pairs) / len(a)
     identity = matches / len(pairs) if pairs else 0.0
@@ -63,18 +70,21 @@ def correspondences(native, predicted, chain_label):
     return pairs, coverage, identity
 
 
-def comparable_files(native_chains, model_chains, native_ids, model_ids, directory):
+def comparable_files(native_chains, model_chains, native_ids, model_ids, directory, offsets=(None, None)):
     paths = (directory / "referencia.pdb", directory / "pose.pdb")
     normalized = (gemmi.Model("1"), gemmi.Model("1"))
     details = []
-    for name, ref_id, model_id in zip("AB", native_ids, model_ids):
+    for name, ref_id, model_id, offset in zip("AB", native_ids, model_ids, offsets):
         native, predicted = native_chains.get(ref_id), model_chains.get(model_id)
         if not native or not predicted:
             raise ValueError(f"No se encuentra la cadena proteica {model_id} → {ref_id}.")
-        pairs, coverage, identity = correspondences(native, predicted, f"{model_id} → {ref_id}")
+        pairs, coverage, identity = correspondences(native, predicted, f"{model_id} → {ref_id}", offset)
         details.append({"model_chain": model_id, "reference_chain": ref_id,
                         "reference_coverage": coverage, "sequence_identity": identity,
-                        "mapped_residues": len(pairs)})
+                        "mapped_residues": len(pairs), "model_minus_reference_offset": offset,
+                        "residue_pairs_reference_to_model": [
+                            [str(native[i].seqid), str(predicted[j].seqid)] for i, j in pairs
+                        ]})
         for model, indexed in zip(normalized, (enumerate(native),
                                                 ((i, predicted[j]) for i, j in pairs))):
             chain = gemmi.Chain(name)
@@ -96,13 +106,15 @@ def comparable_files(native_chains, model_chains, native_ids, model_ids, directo
     return paths, details
 
 
-def compare_poses(poses, reference, native_ids, model_ids, output):
+def compare_poses(poses, reference, native_ids, model_ids, output, offsets=(None, None)):
     """Guarda métricas por pose en el orden original y registra qué cadenas se compararon."""
     if not poses:
         raise ValueError("Descarga los modelos del par antes de compararlos.")
     for ids in (native_ids, model_ids):
         if len(ids) != 2 or len(set(ids)) != 2 or not all(ids):
             raise ValueError("Indica dos cadenas distintas por estructura, separadas por coma.")
+    if len(offsets) != 2 or any(offset is not None and type(offset) is not int for offset in offsets):
+        raise ValueError("Indica un desfase entero o automático para cada cadena.")
     script = PROJECT_ROOT / "tools" / "dockq" / "DockQ.py"
     if not script.is_file():
         raise ValueError("Falta DockQ 2.1.3. Ejecuta python setup_dockq.py desde la carpeta de la aplicación.")
@@ -116,7 +128,7 @@ def compare_poses(poses, reference, native_ids, model_ids, output):
             record = {"pose": str(pose.resolve()), "sha256": sha256(pose)}
             try:
                 (native_file, pose_file), mapping = comparable_files(
-                    native_chains, protein_chains(pose), native_ids, model_ids, work
+                    native_chains, protein_chains(pose), native_ids, model_ids, work, offsets
                 )
                 record["mapping"] = mapping
                 process = subprocess.run([
@@ -142,7 +154,8 @@ def compare_poses(poses, reference, native_ids, model_ids, output):
         "dockq_version": "2.1.3", "created_at": datetime.now(timezone.utc).isoformat(),
         "reference": str(Path(reference).resolve()), "reference_sha256": sha256(reference),
         "reference_chains": native_ids, "model_chains": model_ids,
-        "alignment": "sequence correspondence, DockQ normalized residue numbers",
+        "alignment": "sequence or explicit offset correspondence, DockQ normalized residue numbers",
+        "model_minus_reference_offsets": offsets,
         "model_number": 1, "poses": evidence,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     return rows

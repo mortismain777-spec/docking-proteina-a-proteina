@@ -778,20 +778,22 @@ class App(tk.Tk):
         self.condition_window = ConditionDialog(self)
 
     def open_dynamics(self):
-        if not self.require_batch():
-            return
-        row = self.selected_row()
-        if row is not None:
-            from docking_matrix.ui.dynamics_dialog import show_dynamics
+        from docking_matrix.ui.dynamics_dialog import show_dynamics
 
-            self.guarded(lambda: show_dynamics(self, row))
+        row = self.selected_row() if self.tree.selection() else None
+        self.guarded(lambda: show_dynamics(self, row))
+
+    def compare_md_replicas(self):
+        from docking_matrix.ui.dynamics_dialog import show_replica_comparison
+
+        self.guarded(lambda: show_replica_comparison(self))
 
     def close_app(self):
         """Impide cerrar durante una tarea activa para no perder un token o resultado."""
         if self.busy or any(getattr(child, "busy", None) is True for child in self.winfo_children()):
             messagebox.showinfo(
                 "Par activo",
-                "Hay una tarea activa. Detén la preparación/predicción o pulsa «Pausar tras el par activo» y espera antes de cerrar para conservar archivos, resultados y tokens.",
+                "Hay una tarea activa. Usa el botón de detener o pausar de esa tarea y espera a que se guarde su progreso.",
             )
         else:
             from docking_matrix.structures.colab_bridge import active_bridge, set_active_bridge

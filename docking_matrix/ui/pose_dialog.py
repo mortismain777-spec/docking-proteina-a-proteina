@@ -43,6 +43,12 @@ def show_pose_comparison(app, directory):
         value = tk.StringVar(value=",".join(names) if len(names) == 2 else "")
         ttk.Entry(group, textvariable=value, width=13).pack(side="left")
         fields.append(value)
+    offsets_text = tk.StringVar()
+    ttk.Label(panel, text="Desfases pose − referencia. Vacío = por secuencia.").pack(anchor="w")
+    offsets_row = ttk.Frame(panel)
+    offsets_row.pack(fill="x")
+    ttk.Entry(offsets_row, textvariable=offsets_text, width=13).pack(side="left")
+    ttk.Label(offsets_row, text="Dos valores en el orden anterior, por ejemplo 0,42.").pack(side="left", padx=5)
 
     table = ttk.Treeview(panel, columns=("Pose", "DockQ", "f_nat", "iRMSD_A", "LRMSD_A", "Error"),
                          show="headings", height=min(len(poses), 10))
@@ -60,6 +66,14 @@ def show_pose_comparison(app, directory):
 
     def run():
         model_ids, native_ids = [tuple(x.strip() for x in f.get().split(",")) for f in fields]
+        raw_offsets = offsets_text.get().strip()
+        try:
+            offsets = tuple(int(v.strip()) if v.strip() else None for v in raw_offsets.split(",")) if raw_offsets else (None, None)
+            if len(offsets) != 2:
+                raise ValueError
+        except ValueError:
+            status.set("Escribe dos desfases enteros separados por coma, o deja el campo vacío.")
+            return
         output = Path(directory) / "dockq" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         dialog.busy = True
         calculate.config(state="disabled")
@@ -68,7 +82,7 @@ def show_pose_comparison(app, directory):
 
         def worker():
             try:
-                results.put((compare_poses(poses, reference, native_ids, model_ids, output), None))
+                results.put((compare_poses(poses, reference, native_ids, model_ids, output, offsets), None))
             except Exception as exc:
                 results.put((None, str(exc)))
 

@@ -29,3 +29,15 @@ class PoseComparisonTests(unittest.TestCase):
         native = residues(["GLN", "ALA", "LEU", "GLY", "TRP", "ASP"])
         with self.assertRaisesRegex(ValueError, "cadenas"):
             correspondences(native, residues(["ARG", "THR", "SER", "CYS", "PRO", "HIS"]), "B → A")
+
+    def test_explicit_numbering_resolves_repeated_sequence_and_preserves_substitution(self):
+        native = residues(["GLN", "ALA", "LEU", "GLY", "TRP", "ASP"])
+        pose = residues(["GLN", "ALA", "ARG", "GLY", "TRP", "ASP"] * 2)
+        for number, residue in enumerate(native, 250):
+            residue.seqid = gemmi.SeqId(number, " ")
+        for number, residue in enumerate(pose, 286):
+            residue.seqid = gemmi.SeqId(number, " ")
+        pairs, coverage, identity = correspondences(native, pose, "B → D", offset=42)
+        self.assertEqual(pairs, [(index, index + 6) for index in range(6)])
+        self.assertEqual(coverage, 1)
+        self.assertAlmostEqual(identity, 5 / 6)

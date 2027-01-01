@@ -5,25 +5,26 @@ from pathlib import Path
 import queue
 import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from docking_matrix.results.molecular_dynamics import SimulationSettings, export_pose, simulate
+from docking_matrix.results.md_colab import export_colab
+from docking_matrix.results.md_comparison import compare_replicas
+from docking_matrix.results.molecular_dynamics import SimulationSettings, export_pose, resume_simulation, simulate
 from docking_matrix.results.pose_comparison import downloaded_poses
 
 
-def show_dynamics(app, row):
-    if not row["Carpeta_Modelos"]:
-        raise ValueError("Descarga los modelos del par antes de exportarlos.")
-    poses = dict(downloaded_poses(row["Carpeta_Modelos"]))
-    if not poses:
-        raise ValueError("Descarga al menos una pose del par.")
+def show_dynamics(app, row=None):
+    if row is None:
+        row = {}
+    folder = row.get("Carpeta_Modelos")
+    poses = dict(downloaded_poses(folder)) if folder else {}
     dialog = tk.Toplevel(app)
     dialog.title("Exportar pose y dinámica molecular")
     dialog.transient(app)
     dialog.busy = False
     panel = ttk.Frame(dialog, padding=14)
     panel.pack(fill="both", expand=True)
-    pose = tk.StringVar(value=str(next(iter(poses))))
+    pose = tk.StringVar(value=str(next(iter(poses), "")))
     ttk.Label(panel, text="Pose según el rango original del docking").grid(row=0, column=0, sticky="w")
     ttk.Combobox(panel, textvariable=pose, values=list(poses), state="readonly", width=10).grid(row=0, column=1)
     fields = {}
@@ -37,17 +38,20 @@ def show_dynamics(app, row):
         ttk.Label(panel, text=title).grid(row=row_number, column=0, sticky="w", pady=2)
         field = fields[name] = tk.StringVar(value=str(value))
         ttk.Entry(panel, textvariable=field, width=12).grid(row=row_number, column=1)
-    status = tk.StringVar(value="Simulación en CPU con agua explícita. La duración depende del tamaño del complejo.")
+    status = tk.StringVar(value=(
+        "Simulación local en CPU con agua explícita. En Colab puedes elegir CPU o GPU."
+        if poses else "Selecciona un par con poses descargadas para iniciar una simulación o reanuda una guardada."
+    ))
     ttk.Label(panel, textvariable=status, wraplength=510).grid(row=6, column=0, columnspan=2, sticky="w", pady=8)
     actions = ttk.Frame(panel)
     actions.grid(row=7, column=0, columnspan=2, sticky="w")
     events = queue.Queue()
     cancel = threading.Event()
 
-    def start(run_md):
+    def start(mode):
         try:
             rank = int(pose.get())
-            settings = SimulationSettings(**{k: int(f.get()) for k, f in fields.items()}) if run_md else None
+            settings = SimulationSettings(**{k: int(f.get()) for k, f in fields.items()}) if mode != "pose" else None
         except ValueError as exc:
             messagebox.showerror("Configuración de dinámica", str(exc), parent=dialog)
             return
@@ -60,20 +64,42 @@ def show_dynamics(app, row):
             "Intervalo_Ligando", "Intervalo_Receptor",
         )}
         provenance["pose"] = rank
+
+        def work():
+            pdb = export_pose(poses[rank], output, provenance)
+            if mode == "local":
+                simulate(pdb, output / "simulacion", settings, progress=progress, stop=cancel)
+                return "Simulación y gráfico guardados."
+            if mode == "colab":
+                export_colab(pdb, settings)
+                return "Abre el cuaderno .ipynb en Google Colab y sube el ZIP de entradas cuando lo pida."
+            return "PDB y procedencia guardados."
+
+        launch(work, output, pausable=mode == "local")
+
+    def resume():
+        folder = filedialog.askdirectory(parent=dialog, title="Elige la carpeta que contiene configuracion.json")
+        if folder:
+            def work():
+                resume_simulation(Path(folder), progress=progress, stop=cancel)
+                return "Simulación y gráfico guardados."
+
+            launch(work, Path(folder), pausable=True)
+
+    def progress(message):
+        events.put(("progress", message))
+
+    def launch(work, output, *, pausable):
         dialog.busy = True
         cancel.clear()
-        for button in (export_button, run_button, folder_button):
+        for button in (*pose_buttons, resume_button, folder_button):
             button.config(state="disabled")
-        stop_button.config(state="normal" if run_md else "disabled")
-        status.set("Exportando la pose…")
+        stop_button.config(state="normal" if pausable else "disabled")
+        status.set("Preparando archivos…")
 
         def worker():
             try:
-                pdb = export_pose(poses[rank], output, provenance)
-                if run_md:
-                    simulate(pdb, output / "simulacion", settings,
-                             progress=lambda text: events.put(("progress", text)), stop=cancel)
-                events.put(("done", "Simulación y gráfico guardados." if run_md else "PDB y procedencia guardados."))
+                events.put(("done", work()))
             except InterruptedError as exc:
                 events.put(("done", str(exc)))
             except Exception as exc:
@@ -86,8 +112,9 @@ def show_dynamics(app, row):
                     status.set(message)
                     if kind == "done":
                         dialog.busy = False
-                        export_button.config(state="normal")
-                        run_button.config(state="normal")
+                        for button in pose_buttons:
+                            button.config(state="normal" if poses else "disabled")
+                        resume_button.config(state="normal")
                         stop_button.config(state="disabled")
                         if output.exists():
                             folder_button.config(state="normal", command=lambda: app.open_folder(output))
@@ -98,10 +125,69 @@ def show_dynamics(app, row):
         threading.Thread(target=worker, daemon=True).start()
         dialog.after(120, poll)
 
-    export_button = ttk.Button(actions, text="Exportar pose", command=lambda: start(False))
-    run_button = ttk.Button(actions, text="Simular con OpenMM", command=lambda: start(True))
-    stop_button = ttk.Button(actions, text="Detener", state="disabled", command=cancel.set)
+    pose_buttons = [
+        ttk.Button(actions, text=title, command=command, state="normal" if poses else "disabled")
+        for title, command in (
+            ("Exportar pose", lambda: start("pose")),
+            ("Simular con OpenMM", lambda: start("local")),
+            ("Exportar para Google Colab", lambda: start("colab")),
+        )
+    ]
+    resume_button = ttk.Button(actions, text="Reanudar simulación…", command=resume)
+    stop_button = ttk.Button(actions, text="Pausar", state="disabled", command=cancel.set)
     folder_button = ttk.Button(actions, text="Abrir archivos", state="disabled")
-    for button in (export_button, run_button, stop_button, folder_button):
-        button.pack(side="left", padx=2)
+    for index, button in enumerate((*pose_buttons, resume_button, stop_button, folder_button)):
+        button.grid(row=index // 3, column=index % 3, sticky="w", padx=2, pady=2)
     dialog.protocol("WM_DELETE_WINDOW", lambda: dialog.destroy() if not dialog.busy else None)
+
+
+def show_replica_comparison(app):
+    dialog = tk.Toplevel(app)
+    dialog.title("Comparar réplicas de OpenMM")
+    dialog.transient(app)
+    panel = ttk.Frame(dialog, padding=14)
+    panel.pack(fill="both", expand=True)
+    ttk.Label(panel, text="Añade dos o más carpetas con configuracion.json y contactos.csv.").pack(anchor="w")
+    table = ttk.Treeview(panel, columns=("condition", "folder"), show="headings", height=5, selectmode="browse")
+    table.heading("condition", text="Condición")
+    table.heading("folder", text="Carpeta de simulación")
+    table.column("condition", width=160)
+    table.column("folder", width=480)
+    table.pack(fill="both", expand=True, pady=8)
+
+    def add():
+        folder = filedialog.askdirectory(parent=dialog, title="Carpeta de simulación")
+        if folder:
+            folder = Path(folder)
+            if not all((folder / name).is_file() for name in ("configuracion.json", "contactos.csv")):
+                messagebox.showerror("Comparar réplicas", "Busca la carpeta simulacion que contiene ambos archivos.",
+                                     parent=dialog)
+                return
+            label = simpledialog.askstring("Condición", "Nombre para el gráfico y la tabla",
+                                           initialvalue=folder.parent.name, parent=dialog)
+            if label and label.strip():
+                table.insert("", "end", values=(label.strip(), str(folder)))
+
+    def remove():
+        if table.selection():
+            table.delete(*table.selection())
+
+    def save():
+        conditions = [table.item(item, "values") for item in table.get_children()]
+        if len(conditions) < 2:
+            messagebox.showerror("Comparar réplicas", "Añade al menos dos condiciones.", parent=dialog)
+            return
+        folder = filedialog.askdirectory(parent=dialog, title="Carpeta para el informe comparativo")
+        if folder:
+            output = Path(folder) / datetime.now().strftime("comparacion_replicas_%Y%m%d_%H%M%S_%f")
+            try:
+                compare_replicas(conditions, output)
+            except Exception as exc:
+                messagebox.showerror("Comparar réplicas", str(exc), parent=dialog)
+                return
+            app.open_folder(output)
+
+    actions = ttk.Frame(panel)
+    actions.pack(anchor="w")
+    for title, command in (("Añadir condición…", add), ("Quitar", remove), ("Exportar comparación…", save)):
+        ttk.Button(actions, text=title, command=command).pack(side="left", padx=2)

@@ -289,6 +289,7 @@ def build_results(self: "App", results: ttk.Frame) -> None:
     extra.pack(fill="x", pady=(0, 8))
     self.button(extra, "Comparar condiciones", self.compare_conditions)
     self.button(extra, "Exportar pose / Dinámica molecular", self.open_dynamics)
+    self.button(extra, "Comparar réplicas de OpenMM", self.compare_md_replicas)
     ttk.Label(
         results,
         text="Las filas aparecen al preparar pares. «Score disponible» indica un cálculo con resultado.\n«Detalle de error» explica un fallo; «Última consulta» es una fecha. El score no es afinidad experimental.",

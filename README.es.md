@@ -154,6 +154,11 @@ residuos homólogos y conserva la correspondencia de las sustituciones. Para el
 par mutante, la comparación con la referencia silvestre indica similitud de la
 pose. El informe `dockq.csv`, `dockq.xlsx` y su procedencia quedan en la carpeta
 de modelos, con el rango original, DockQ, fracción de contactos nativos, iRMSD y LRMSD.
+Deja vacío **Desfases pose − referencia** para usar el alineamiento de secuencia.
+Si conoces la numeración, indica el número de la pose menos el de la referencia
+para cada cadena. Para las poses de fragmentos TRF2–RAP1 con cadenas `A,B` frente
+a `A,D` de 3K6G, usa `0,42` si la numeración es UniProt. Confirma las cadenas y
+la numeración antes de reutilizar esos valores. La procedencia guarda cada par de residuos.
 
 ## Comparar condiciones y preparar dinámica molecular
 
@@ -174,6 +179,23 @@ de modelos, con el rango original, DockQ, fracción de contactos nativos, iRMSD 
   de contactos iniciales se mide frente al comienzo de producción de cada réplica.
   Una simulación corta permite probar el flujo y observar la pose en esa ventana
   de tiempo. Para inferir afinidad o cinética hace falta otro protocolo y validación.
+- **Pausar** conserva el último bloque guardado. Pulsa **Reanudar simulación…** y
+  elige la carpeta `simulacion` con `configuracion.json` y sus archivos asociados.
+  Usa la misma versión de OpenMM, plataforma y hardware compatible. Puedes entrar
+  a esta opción sin seleccionar un par. Las ejecuciones anteriores a esta función
+  carecen de puntos de control.
+- **Comparar réplicas de OpenMM** acepta dos o más carpetas de simulación local o
+  descargada de Colab. Usa las réplicas terminadas y los pasos de producción
+  compartidos para calcular la media y la desviación estándar. Guarda CSV, Excel,
+  un gráfico, mediciones individuales y procedencia.
+- **Exportar para Google Colab** genera un cuaderno `.ipynb` y
+  `entrada_openmm_colab.zip`. Abre el cuaderno en [Google Colab](https://colab.research.google.com/),
+  ejecuta sus celdas en orden y sube el ZIP cuando lo solicite. Por defecto utiliza
+  CPU. Para usar GPU, selecciona un entorno con GPU en Colab y pon `USAR_GPU = True`.
+  Si quieres conservar puntos de control entre sesiones, activa `GUARDAR_EN_DRIVE`
+  y autoriza el acceso. Conserva el mismo ZIP para volver a abrir la ejecución en
+  un entorno compatible. La última celda descarga los resultados en un ZIP.
+  La duración de sesión y el acceso a GPU dependen de la disponibilidad de Colab.
 
 ## Seguimiento y modelos
 

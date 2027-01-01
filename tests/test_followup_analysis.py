@@ -1,11 +1,14 @@
 import json
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 import numpy as np
 
 from docking_matrix.results.condition_comparison import condition_record
+from docking_matrix.results.md_colab import export_colab
 from docking_matrix.results.molecular_dynamics import SimulationSettings, contact_map
 
 
@@ -33,3 +36,18 @@ class FollowupAnalysisTests(unittest.TestCase):
     def test_sampling_interval_cannot_exceed_production(self):
         with self.assertRaises(ValueError):
             SimulationSettings(steps=12, interval=20)
+
+    def test_colab_export_contains_executable_cells_and_exact_input(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pose = root / "complejo.pdb"
+            pose.write_bytes(b"END\n")
+            (root / "procedencia.json").write_text("{}", encoding="utf-8")
+            notebook, archive = export_colab(pose, SimulationSettings(replicas=2))
+            for cell in json.loads(notebook.read_text(encoding="utf-8"))["cells"]:
+                if cell["cell_type"] == "code":
+                    compile("".join(cell["source"]), notebook.name, "exec")
+            with ZipFile(archive) as package:
+                request = json.loads(package.read("solicitud.json"))
+                self.assertEqual(request["settings"]["replicas"], 2)
+                self.assertEqual(request["sha256"], hashlib.sha256(package.read("complejo.pdb")).hexdigest())

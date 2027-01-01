@@ -62,6 +62,10 @@ from the app environment. Select a pair with downloaded models in **Resultados y
 and click **Comparar poses con DockQ**. Enter chains from the pose and the reference in
 corresponding order. The tool saves per-pose DockQ, native-contact fraction, iRMSD and LRMSD
 as CSV and Excel with chain mapping and provenance in the models folder.
+Leave **Desfases pose − referencia** blank for sequence alignment. If you have
+verified the residue numbering, enter the pose number minus the reference number
+for each chain. For the TRF2–RAP1 fragment poses numbered as in UniProt, enter
+`0,42` for pose chains `A,B` and 3K6G reference chains `A,D`.
 
 **Comparar condiciones** collects selected pairs from different batches in one table
 and exports provider, residue range, docking engine, score, and optional DockQ results.
@@ -74,6 +78,21 @@ saves the solvated system, DCD trajectories, a configuration record, interchain 
 contacts within 8 Å and a plot for each set of replicas. Contact fractions use each
 replica's initial production frame as the reference. Short runs can test the workflow
 and describe the pose over the simulated interval.
+
+- **Pausar** keeps the last committed checkpoint. Use **Reanudar simulación…**
+  with the `simulacion` folder containing `configuracion.json` and the accompanying
+  files. Use the same OpenMM version, platform and compatible hardware. This
+  option is also available when no pair is selected.
+- **Comparar réplicas de OpenMM** accepts two or more local or downloaded
+  simulation folders. It exports means and sample standard deviations for
+  completed replicas at common production steps, plus a plot, raw data and provenance.
+- **Exportar para Google Colab** creates a notebook and an input ZIP. Upload the
+  notebook to [Google Colab](https://colab.research.google.com/), run the cells
+  in order and upload the ZIP when prompted. The default is CPU. To use CUDA,
+  select a GPU runtime and set `USAR_GPU = True`. Set `GUARDAR_EN_DRIVE = True`
+  and authorize Drive to keep checkpoints across sessions. Keep the same input ZIP
+  to reopen the run in a compatible runtime. The final cell downloads the results.
+  Session duration and GPU access depend on Colab availability.
 
 The current version also supports **local HDOCKlite computation on Linux/WSL**, traceable structure preparation, model downloads, PyMOL/ChimeraX viewing, background monitoring and desktop notifications. Local and server results remain separate. Version 0.4.0 adds **⚙ Configuración** to order and enable free structure sources: AlphaFold DB, PDB/PDBe, SWISS-MODEL Repository and ESMFold. Existing batches retain their structures and tokens.
 
