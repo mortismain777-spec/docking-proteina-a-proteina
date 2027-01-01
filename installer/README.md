@@ -17,10 +17,16 @@ disponible para predecir.
    `runtime/` para las licencias nativas y, si un paquete no trae su aviso,
    `packages/<nombre>-<versión>/` para el texto de esa versión. Usa el ZIP de
    avisos de la publicación como referencia y actualízalo si cambia el runtime.
+   Para OpenMM, adjunta sus licencias y el código fuente correspondiente a la
+   revisión que informa `openmm.version.git_revision`.
 4. Ejecuta `python setup_dockq.py` para obtener DockQ y su licencia. Pasa la carpeta
    `tools/dockq` a `-DockQDirectory`.
 5. Ejecuta `installer/build.ps1 -PythonRuntime <directorio> -Iscc <ISCC.exe> -OutputDir <salida> -SupplementalNotices <avisos> -DockQDirectory <dockq>`.
 6. Verifica instalación, arranque y acceso al inventario desde un directorio limpio antes de publicar.
+
+Para probar la instalación en una carpeta aparte, ejecuta el instalador con
+`/PORTABLE=1 /DIR="ruta de prueba" /NOICONS`. Este modo copia los archivos
+sin registrar una instalación ni crear accesos directos.
 
 El script inventaría los paquetes directos y transitivos que están en el runtime,
 preserva sus avisos originales y detiene la compilación si falta alguno. La carpeta
